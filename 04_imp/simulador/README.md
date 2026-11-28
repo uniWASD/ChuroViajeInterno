@@ -66,12 +66,13 @@ Por defecto el simulador apunta al backend del ambiente de pruebas en la misma m
 2. **Rutas.** Al empezar, el simulador calcula cada ruta del archivo con `POST /rutas` y los usuarios fantasma recorren esos trazados, sobre las calles. Los que navegan, además, piden su propia ruta con `POST /rutas` cada vez que empiezan una. Una ruta que el backend no pudo calcular se recorre en línea recta.
 3. **Telemetría (P-13).** Una lectura cada 3 segundos, enviadas en grupos de 5 a `POST /telemetria` cada 15 segundos. Van a 30 km/h y, una vez por ruta, en un punto al azar, bajan a 4 km/h durante 2,5 minutos: esa racha lenta es la que el motor reconoce como congestión (P-02, P-36, P-37).
 4. **Revisión de la ruta.** Los que navegan piden `POST /rutas/revision` cada 5 segundos con lo que les falta. Si llega un aviso, no lo aceptan y siguen su ruta (D-19), y ese evento va en `eventosAvisados`.
-5. **Eventos.** Entre todos reportan `eventos_por_minuto` eventos de un tipo al azar en su posición, por turno, para que nadie pase el límite de 5 cada 10 minutos (RN-01.9). El backend aplica las reglas de siempre y los marca como simulados (RN-07.6, RN-07.7).
-6. Al terminar la ruta, empiezan otra, hasta que pase la duración.
+5. **Consultas como la app.** Cada uno consulta `GET /eventos` cada 5 segundos (la primera vez sin marca, después con la marca que recibió), y al empezar cada ruta abre la lista de surtidores con `GET /surtidores` desde donde está. Así la carga se parece a la de los teléfonos y se miden RNF-01 y RNF-03 (T-108).
+6. **Eventos.** Entre todos reportan `eventos_por_minuto` eventos de un tipo al azar en su posición, por turno, para que nadie pase el límite de 5 cada 10 minutos (RN-01.9). El backend aplica las reglas de siempre y los marca como simulados (RN-07.6, RN-07.7).
+7. Al terminar la ruta, empiezan otra, hasta que pase la duración.
 
 ## Detención y resumen (RN-07.9)
 
-Con Ctrl+C, o al pasar la duración, el simulador deja de repartir eventos, avisa a los usuarios fantasma y espera a que terminen la petición en curso: después no sale nada más. Lo que ya se envió queda marcado como simulado en el backend, y ningún dato real se toca. Al final muestra el resumen: peticiones enviadas por operación, errores (sin respuesta o 5xx), rechazos (4xx, que son reglas del backend y no fallos), tiempos de respuesta (promedio, p95 y máximo), eventos aceptados, rachas lentas y avisos de ruta. Con `--reporte` deja lo mismo en JSON.
+Con Ctrl+C, o al pasar la duración, el simulador deja de repartir eventos, avisa a los usuarios fantasma y espera a que terminen la petición en curso: después no sale nada más. Lo que ya se envió queda marcado como simulado en el backend, y ningún dato real se toca. Al final muestra el resumen: peticiones enviadas por operación, errores (sin respuesta o 5xx), rechazos (4xx, que son reglas del backend y no fallos), tiempos de respuesta (promedio, p95, máximo y qué parte respondió en menos de 3 s), eventos aceptados, rachas lentas, avisos de ruta y cuánto tardaron los eventos en verse en la consulta de los demás usuarios fantasma (RNF-01). Con `--reporte` deja lo mismo en JSON.
 
 Códigos de salida: 0 terminó, 2 parámetros inválidos o falta la credencial, 3 ningún usuario fantasma obtuvo su sesión, 4 el borrado falló, 130 se interrumpió.
 
@@ -83,6 +84,27 @@ python -m simulador --borrar --backend https://pruebas.churoviaje.orelqu.com --a
 ```
 
 Llama a `POST /simulacion/borrar` del backend con la credencial de prueba, y el backend borra todas las filas simuladas en una sola transacción: votos, eventos y usuarios fantasma. Muestra cuántas borró. En producción ese comando no existe y responde 403.
+
+## Pruebas de carga del sprint 7 (T-108, #89)
+
+`python -m simulador.escenarios` corre los tres escenarios, comprueba al final que el backend sigue respondiendo, borra los datos simulados y deja un JSON y un Markdown con los resultados y los casos de prueba CP-151 y CP-152.
+
+| Escenario | Qué es |
+| --- | --- |
+| `normal` | 50 usuarios, 10 navegando, 6 eventos por minuto, 15 minutos (la carga normal de P-18) |
+| `doble` | 100 usuarios, 20 navegando, 12 eventos por minuto, 15 minutos |
+| `creciente` | Escalones de 3 minutos con 50, 100, 150 y 200 usuarios (el 20 % navegando), hasta que el backend se sature |
+| `todos` | Los tres, uno detrás del otro (unos 45 minutos) |
+
+Un escalón está **saturado** si el backend responde algún 503, si falla más del 1 % de las peticiones (sin respuesta o 5xx) o si el p95 de las rutas llega a 3 s. La carga creciente se detiene en el primer escalón saturado. No pasa de 200 usuarios, el máximo de P-18: si no se satura antes, el resultado es que el backend aguanta el máximo permitido.
+
+Cada escenario usa su propio identificador de prueba (`<prueba>-normal`, `<prueba>-doble`, `<prueba>-creciente`), así sus usuarios fantasma son otros conductores y no arrastran el límite de reportes del escenario anterior. En el servidor:
+
+```bash
+sudo bash /home/deploy/ChuroViajeInterno/06_proyect/servidor/scripts/simular.sh escenarios --escenario todos --prueba carga-20261129
+```
+
+Los reportes quedan en `/home/deploy/simulaciones`; después se copian a `05_pro/Simulador/resultados`. Con `--minutos 1` cada escalón dura un minuto, para ensayar en local antes.
 
 ## Pruebas
 

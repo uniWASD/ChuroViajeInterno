@@ -77,8 +77,14 @@ class UsuariosFantasma(ConBackend):
         self.assertTrue(any(p[2]["eventosAvisados"] == [9] for p in revisiones),
                         "un evento ya avisado se manda en eventosAvisados")
         rutas_que_no_son_api = {p[1] for p in self.backend.pedidos} - {
-            "/sesion/prueba", "/rutas", "/rutas/revision", "/telemetria", "/eventos"}
+            "/sesion/prueba", "/rutas", "/rutas/revision", "/telemetria", "/eventos", "/surtidores"}
         self.assertEqual(rutas_que_no_son_api, set(), "nunca nada fuera de la API")
+
+        # T-108: como la app, consultan los eventos cada 5 s y abren la lista de surtidores al empezar cada ruta.
+        consultas = [p for p in self.backend.pedidos if p[0] == "GET" and p[1] == "/eventos"]
+        self.assertTrue(consultas, "consultan GET /eventos")
+        self.assertTrue(any(p[2] and p[2].startswith("desde=") for p in consultas), "después, con la marca")
+        self.assertTrue([p for p in self.backend.pedidos if p[1] == "/surtidores"], "consultan GET /surtidores")
 
         self.assertIn("Resumen de la prueba carga-test:", salida)
         self.assertIn("peticiones enviadas", salida)
@@ -88,6 +94,11 @@ class UsuariosFantasma(ConBackend):
         self.assertEqual(datos["usuarios_con_sesion"], 4)
         self.assertEqual(datos["peticiones"], len(self.backend.pedidos))
         self.assertEqual(datos["errores"], 0)
+        # RNF-01: los eventos reportados aparecen en la consulta de los demás.
+        visibilidad = datos["visibilidad_eventos"]
+        self.assertGreaterEqual(visibilidad["eventos_reportados"], 1)
+        self.assertGreater(visibilidad["vistas"], 0)
+        self.assertIn("bajo_3s_pct", datos["operaciones"]["rutas"])
 
     def test_la_credencial_nunca_aparece_en_la_salida(self):
         codigo, salida, errores = correr(*self.argumentos("--usuarios", "1", "--navegando", "0",

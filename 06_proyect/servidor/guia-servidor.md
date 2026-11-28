@@ -559,6 +559,16 @@ T-100 (#68). El servicio de `04_imp/servicio_whatsapp` lee los grupos autorizado
 
 **Cambiar la clave de Gemini:** `sudo nano /etc/churoviaje/whatsapp.env` (`LLM_API_KEY`) y `sudo systemctl restart churoviaje-whatsapp`. **Cambiar la credencial de servicio:** el script del paso 1, que cambia las dos a la vez.
 
+### 14. Política de privacidad
+
+La política de privacidad (T-104, #81) es una página estática en `web/privacidad/index.html`. Nginx la entrega en `https://churoviaje.orelqu.com/privacidad` sin pasar por el backend, y la app la abre desde la vista Inicio de sesión.
+
+1. Desplegar la rama que la trae (`desplegar.sh`), para que esté en el clon de deploy.
+2. `sudo bash /home/deploy/ChuroViajeInterno/06_proyect/servidor/scripts/publicar-privacidad.sh`: copia la página a `/var/www/churoviaje/privacidad/` y, la primera vez, agrega al sitio de Nginx el bloque `location = /privacidad` antes del `location /`. Guarda una copia del sitio, comprueba con `nginx -t` y recarga.
+3. Comprobar: `curl -sI https://churoviaje.orelqu.com/privacidad` responde `200` con `text/html; charset=utf-8`.
+
+Para cambiar la política: se edita el archivo en el repositorio, se despliega y se corre otra vez el script, que solo copia la página.
+
 ## Salida hacia la API de ANH
 
 Antes de que el backend dependa de ANH, el 29 de octubre de 2026 se comprobó desde la instancia que las consultas llegan y que el certificado se verifica. Cubre el issue T-119 (#111) y el caso de prueba CP-156. El informe técnico de ANH y el cliente de prueba están en `05_pro/PruebaApiANH`.

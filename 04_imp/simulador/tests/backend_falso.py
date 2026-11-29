@@ -12,6 +12,7 @@ class BackendFalso:
     def __init__(self, sesiones_habilitadas: bool = True):
         self.pedidos: list[tuple[str, str, dict | None, str | None]] = []
         self.sesiones_habilitadas = sesiones_habilitadas
+        self.eventos: list[int] = []
         self._candado = threading.Lock()
         falso = self
 
@@ -58,7 +59,28 @@ class BackendFalso:
                 if self.path == "/telemetria":
                     return self._responder(202, {"estado": "RECIBIDO", "lecturas": len(cuerpo["lecturas"])})
                 if self.path == "/eventos":
-                    return self._responder(201, {"id": 1})
+                    with falso._candado:
+                        falso.eventos.append(len(falso.eventos) + 1)
+                        nuevo = falso.eventos[-1]
+                    return self._responder(201, {"id": nuevo})
+                return self._responder(404, {"codigo": "NO_EXISTE", "mensaje": "No existe."})
+
+            def do_GET(self):
+                ruta, _, consulta = self.path.partition("?")
+                jwt = (self.headers.get("Authorization") or "").removeprefix("Bearer ") or None
+                with falso._candado:
+                    falso.pedidos.append(("GET", ruta, consulta or None, jwt))
+                    eventos = list(falso.eventos)
+                if not jwt or not jwt.startswith("jwt-"):
+                    return self._responder(401, {"codigo": "NO_AUTENTICADO", "mensaje": "Inicia sesión."})
+                if ruta == "/eventos":
+                    return self._responder(200, {"marca": "2030-01-01T00:00:00Z", "completa": not consulta,
+                                                 "eventos": [{"id": i, "tipo": "OTRO"} for i in eventos],
+                                                 "quitados": []})
+                if ruta == "/surtidores":
+                    return self._responder(200, {"surtidores": []})
+                if ruta == "/catalogos":
+                    return self._responder(200, {"tiposEvento": []})
                 return self._responder(404, {"codigo": "NO_EXISTE", "mensaje": "No existe."})
 
         self.servidor = ThreadingHTTPServer(("127.0.0.1", 0), Manejador)

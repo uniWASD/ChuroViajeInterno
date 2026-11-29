@@ -4,6 +4,7 @@ pidiendo la revisión de su ruta cada 5 segundos, como la app. Todo por la misma
 import random
 import threading
 from datetime import datetime, timezone
+from urllib.parse import quote
 
 from simulador.cliente import Cliente
 from simulador.recorrido import Punto, Recorrido
@@ -13,6 +14,8 @@ LECTURA_CADA_S = 3
 TELEMETRIA_CADA_S = 15
 #: D-12 y RN-04.14: con una ruta activa, la app la hace revisar cada 5 segundos.
 REVISION_CADA_S = 5
+#: La app consulta los eventos nuevos cada 5 segundos (EventosController.ciclo) mientras está abierta.
+CONSULTA_EVENTOS_CADA_S = 5
 #: Velocidad normal y la de una racha lenta. La racha dura más de 2 minutos y avanza más de 25 m, así que el motor la
 #: cuenta como congestión (P-02, P-36, P-37).
 VELOCIDAD_NORMAL_MS = 30 / 3.6
@@ -42,6 +45,7 @@ class UsuarioFantasma:
         self.rng = rng
         self.jwt: str | None = None
         self.posicion: Punto | None = None
+        self._marca_eventos: str | None = None
         self._candado = threading.Lock()
 
     # --- sesión ---------------------------------------------------------------------------------------------------
@@ -73,7 +77,25 @@ class UsuarioFantasma:
         cuerpo = {"tipo": self.rng.choice(TIPOS_EVENTO), "ubicacion": ubicacion(p),
                   "horaConfirmacion": iso(self.reloj.ahora())}
         r = self.pedir("eventos", "POST", "/eventos", cuerpo)
+        if r.ok and isinstance(r.cuerpo, dict) and isinstance(r.cuerpo.get("id"), int):
+            self.cliente.metricas.eventos.reportado(r.cuerpo["id"], self.numero, self.reloj.transcurrido_s())
         return r.ok
+
+    def consultar_eventos(self) -> None:
+        """GET /eventos como la app: la primera vez todos los vigentes; después, solo los cambios desde la marca."""
+        ruta = "/eventos" if self._marca_eventos is None else f"/eventos?desde={quote(self._marca_eventos)}"
+        r = self.pedir("eventos_consulta", "GET", ruta)
+        if not r.ok or not isinstance(r.cuerpo, dict):
+            return
+        self._marca_eventos = r.cuerpo.get("marca") or self._marca_eventos
+        ahora = self.reloj.transcurrido_s()
+        for e in r.cuerpo.get("eventos") or []:
+            if isinstance(e, dict) and isinstance(e.get("id"), int):
+                self.cliente.metricas.eventos.visto(e["id"], self.numero, ahora)
+
+    def consultar_surtidores(self, punto: Punto) -> None:
+        """GET /surtidores desde donde está, como al abrir la pestaña Surtidores (RNF-03)."""
+        self.pedir("surtidores", "GET", f"/surtidores?latitud={round(punto[0], 7)}&longitud={round(punto[1], 7)}")
 
     def _pedir_ruta(self, base: Recorrido) -> Recorrido:
         """Los que navegan piden su ruta con POST /rutas, como la app; si no llega, siguen el trazado ya preparado."""
@@ -102,7 +124,9 @@ class UsuarioFantasma:
         # Una racha lenta por ruta, después de venir manejando (RN-04.22), en un punto al azar.
         inicio_lento = self.rng.uniform(30, max(31, ruta.largo_m / VELOCIDAD_NORMAL_MS * 0.6))
         t = 0.0
-        ultima_lectura = ultima_telemetria = ultima_revision = 0.0
+        ultima_lectura = ultima_telemetria = ultima_revision = ultima_consulta = 0.0
+        if ruta.trazado:
+            self.consultar_surtidores(ruta.trazado[0])
         while avanzado < ruta.largo_m and not detener.is_set():
             lento = inicio_lento <= t < inicio_lento + RACHA_LENTA_S
             if lento and t - 1 < inicio_lento:
@@ -119,6 +143,9 @@ class UsuarioFantasma:
                 ultima_telemetria = t
                 self.pedir("telemetria", "POST", "/telemetria", {"lecturas": lecturas})
                 lecturas = []
+            if t - ultima_consulta >= CONSULTA_EVENTOS_CADA_S:
+                ultima_consulta = t
+                self.consultar_eventos()
             if self.navega and ruta.tramos and t - ultima_revision >= REVISION_CADA_S:
                 ultima_revision = t
                 self._revisar(ruta, avanzado, punto, avisados)

@@ -569,6 +569,14 @@ La política de privacidad (T-104, #81) es una página estática en `web/privaci
 
 Para cambiar la política: se edita el archivo en el repositorio, se despliega y se corre otra vez el script, que solo copia la página.
 
+### 15. Revisión de seguridad y despliegue final
+
+T-110 (#91). Los pasos y la lista que se firma están en [LISTA_SEGURIDAD.md](LISTA_SEGURIDAD.md):
+
+- `revisar-seguridad.sh`, en el servidor: puertos, firewall, SSH, base, secretos, perfil de producción, lo que responde desde internet, servicios y versión desplegada. Solo lee.
+- `escanear-puertos.ps1` o `escanear-puertos.sh`, desde una laptop: el escaneo de afuera de CP-154, con las IP tapadas.
+- `buscar-secretos.py`, en un clon: secretos en todo el historial de git.
+
 ## Salida hacia la API de ANH
 
 Antes de que el backend dependa de ANH, el 29 de octubre de 2026 se comprobó desde la instancia que las consultas llegan y que el certificado se verifica. Cubre el issue T-119 (#111) y el caso de prueba CP-156. El informe técnico de ANH y el cliente de prueba están en `05_pro/PruebaApiANH`.

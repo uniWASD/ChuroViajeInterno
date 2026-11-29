@@ -12,6 +12,8 @@ export class GeminiClient {
     if (typeof fetchImpl !== 'function') throw new TypeError('Se requiere fetch.');
     this.apiKey = apiKey; this.model = model; this.baseUrl = baseUrl;
     this.fetch = fetchImpl; this.timeoutMs = timeoutMs;
+    /** Tokens de la última llamada, como los informa Gemini (usageMetadata), para medir el consumo por lote (T-101). */
+    this.ultimoUso = null;
   }
 
   async analyze({system, user, schema}) {
@@ -33,6 +35,7 @@ export class GeminiClient {
     let body;
     try { body = await response.json(); }
     catch { throw new ErrorServicio('LLM_FORMATO', 'El LLM no devolvió JSON válido.'); }
+    this.ultimoUso = body?.usageMetadata ?? null;
     const candidate = body?.candidates?.[0];
     const text = candidate?.content?.parts?.map(p => p?.text ?? '').join('');
     if (typeof text !== 'string' || !text.trim() || (candidate.finishReason && candidate.finishReason !== 'STOP')) {

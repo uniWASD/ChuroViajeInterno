@@ -3,8 +3,10 @@
 // del archivo de la red vial: las rutas deben ser las mismas que daba en Python (CP-14 a CP-17).
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <memory>
 #include <random>
@@ -432,4 +434,32 @@ TEST(RutaRendimiento, CP73_ConLaRedRealDeTarija) {
   const char* ruta = std::getenv("RED_VIAL_REAL");
   if (ruta == nullptr || *ruta == '\0') GTEST_SKIP() << "define RED_VIAL_REAL con la ruta de red_vial_tarija.json";
   medir_consultas(RedVial::cargar_archivo(ruta), 100, 1.0);
+}
+
+// T-109 (#90), CP-153: 1000 rutas de punto a punto al azar en la red real de Tarija, como las pide el backend
+// (calcular_ruta ajusta cada punto a la esquina más cercana). Cada una debe tardar menos de 1 segundo.
+TEST(RutaRendimiento, CP153_MilRutasAlAzarEnLaRedRealTardanMenosDe1SegundoCadaUna) {
+  const char* ruta = std::getenv("RED_VIAL_REAL");
+  if (ruta == nullptr || *ruta == '\0') GTEST_SKIP() << "define RED_VIAL_REAL con la ruta de red_vial_tarija.json";
+  const RedVial red = RedVial::cargar_archivo(ruta);
+  std::mt19937 azar(153);
+  std::uniform_int_distribution<std::size_t> cualquiera(0, red.nodos().size() - 1);
+  std::vector<double> tiempos;
+  int encontradas = 0;
+  for (int c = 0; c < 1000; ++c) {
+    const Punto origen = red.nodos()[cualquiera(azar)].posicion;
+    const Punto destino = red.nodos()[cualquiera(azar)].posicion;
+    const auto inicio = std::chrono::steady_clock::now();
+    const auto r = calcular_ruta(red, origen, destino, {}, nullptr);
+    tiempos.push_back(std::chrono::duration<double>(std::chrono::steady_clock::now() - inicio).count());
+    encontradas += r.estado == EstadoRuta::encontrada;
+  }
+  std::sort(tiempos.begin(), tiempos.end());
+  const double peor = tiempos.back();
+  std::printf("CP-153: %zu nodos, %zu tramos; 1000 rutas, %d encontradas; mediana %.1f ms, p95 %.1f ms, "
+              "p99 %.1f ms, la más lenta %.1f ms\n",
+              red.nodos().size(), red.tramos().size(), encontradas, tiempos[499] * 1000, tiempos[949] * 1000,
+              tiempos[989] * 1000, peor * 1000);
+  EXPECT_LT(peor, 1.0) << "la ruta más lenta tardó " << peor << " s";
+  EXPECT_GT(encontradas, 900) << "casi todas las esquinas de la red deberían estar conectadas";
 }

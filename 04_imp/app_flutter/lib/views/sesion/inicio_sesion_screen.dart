@@ -1,11 +1,41 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../config/app_config.dart';
 import '../../controllers/sesion_controller.dart';
 
-/// Vista Inicio de sesión: la única disponible sin sesión (RN-08.1, RN-08.2).
+/// Abre un enlace en el navegador del teléfono. Devuelve falso si no se pudo.
+typedef AbrirEnlace = Future<bool> Function(Uri enlace);
+
+Future<bool> abrirEnNavegador(Uri enlace) =>
+    launchUrl(enlace, mode: LaunchMode.externalApplication);
+
+/// Vista Inicio de sesión: la única disponible sin sesión (RN-08.1, RN-08.2). Desde aquí, antes de entrar, se puede
+/// leer la política de privacidad (T-104, RNF-16).
 class InicioSesionScreen extends StatelessWidget {
-  const InicioSesionScreen({super.key});
+  const InicioSesionScreen({super.key, this.abrirEnlace = abrirEnNavegador});
+
+  final AbrirEnlace abrirEnlace;
+
+  Future<void> _abrirPolitica(BuildContext context) async {
+    final mensajes = ScaffoldMessenger.of(context);
+    var abierta = false;
+    try {
+      abierta = await abrirEnlace(Uri.parse(AppConfig.politicaPrivacidadUrl));
+    } catch (_) {
+      abierta = false;
+    }
+    if (!abierta) {
+      mensajes.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'No se pudo abrir la política de privacidad. Está en churoviaje.orelqu.com/privacidad',
+          ),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +78,17 @@ class InicioSesionScreen extends StatelessWidget {
                     style: TextStyle(color: tema.colorScheme.error),
                   ),
                 ],
+                const SizedBox(height: 24),
+                Text(
+                  'Antes de entrar puedes leer qué datos usamos y por cuánto tiempo.',
+                  textAlign: TextAlign.center,
+                  style: tema.textTheme.bodySmall,
+                ),
+                TextButton(
+                  key: const Key('enlace-privacidad'),
+                  onPressed: () => _abrirPolitica(context),
+                  child: const Text('Política de privacidad'),
+                ),
               ],
             ),
           ),

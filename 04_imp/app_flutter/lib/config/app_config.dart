@@ -29,6 +29,13 @@ class AppConfig {
 
   static bool get tieneTokenMapbox => mapboxToken.isNotEmpty;
 
+  /// T-104 (#81): la política de privacidad, publicada en el dominio del proyecto. Es la misma para todos los
+  /// ambientes; se puede cambiar con `--dart-define=POLITICA_PRIVACIDAD_URL=...`.
+  static const String politicaPrivacidadUrl = String.fromEnvironment(
+    'POLITICA_PRIVACIDAD_URL',
+    defaultValue: 'https://churoviaje.orelqu.com/privacidad',
+  );
+
   /// Client ID web del proyecto de Google Cloud: el token de identidad sale para él y es el que valida el backend
   /// (`GOOGLE_CLIENT_ID`). Se pasa con `--dart-define=GOOGLE_SERVER_CLIENT_ID=...apps.googleusercontent.com`.
   static const String googleServerClientId = String.fromEnvironment(

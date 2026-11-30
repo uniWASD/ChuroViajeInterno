@@ -58,6 +58,7 @@ class NavegacionController extends ChangeNotifier {
   /// Un evento a más de 50 m del trazado no se puede ubicar sobre la ruta.
   static const double _cercaDeLaRutaM = 50;
 
+
   final MapController _mapa;
   final ServicioRutas? _rutas;
   final List<EventoVial> Function()? _eventos;
@@ -77,6 +78,9 @@ class NavegacionController extends ChangeNotifier {
   Coordenada? _posicion;
   int _segmento = 0;
   double _recorridoM = 0;
+  int _versionRuta = 0;
+  double? _distanciaALaRutaM;
+  bool _fueraDeRuta = false;
   bool _disposed = false;
 
   NavegacionController({
@@ -105,6 +109,9 @@ class NavegacionController extends ChangeNotifier {
     _maniobras = planificarManiobras(_trazado!, ruta.tramos);
     _segmento = 0;
     _recorridoM = 0;
+    _versionRuta++;
+    _distanciaALaRutaM = null;
+    _fueraDeRuta = false;
   }
 
   EstadoNavegacion get estado => _estado;
@@ -126,6 +133,16 @@ class NavegacionController extends ChangeNotifier {
 
   /// Metros recorridos sobre el trazado.
   double get recorridoM => _recorridoM;
+
+  /// Cambia cada vez que la ruta Activa cambia (al aceptar una alternativa o recalcular). La guía por voz la usa para
+  /// no confundir las esquinas de una ruta con las de otra (T-128).
+  int get versionRuta => _versionRuta;
+
+  /// A cuántos metros del trazado está el conductor, o null si todavía no llegó ninguna posición.
+  double? get distanciaALaRutaM => _distanciaALaRutaM;
+
+  /// P-45: el conductor se alejó de la ruta. La vista lo muestra y la voz lo dice una vez (RN-03.21).
+  bool get fueraDeRuta => _fueraDeRuta;
 
   /// Lo que falta de la ruta, para dibujarla sin el tramo ya recorrido (#172). Al recalcular o aceptar una
   /// alternativa sale de la ruta nueva, desde donde está el conductor sobre ella.
@@ -162,6 +179,15 @@ class NavegacionController extends ChangeNotifier {
     return m == null ? null : m.recorridoM - _recorridoM;
   }
 
+  /// Metros que avanzó sobre la ruta desde la última esquina que pasó, o null si todavía no pasó ninguna (P-45).
+  double? get metrosDesdeEsquinaAnterior {
+    Maniobra? ultima;
+    for (final m in _maniobras) {
+      if (m.recorridoM <= _recorridoM) ultima = m;
+    }
+    return ultima == null ? null : _recorridoM - ultima.recorridoM;
+  }
+
   /// La calle por la que va el conductor.
   String? get calleActual {
     final ruta = _ruta;
@@ -193,6 +219,7 @@ class NavegacionController extends ChangeNotifier {
     final proyeccion = t.proyectar(p, desdeSegmento: _segmento - _segmentosHaciaAtras);
     _segmento = math.max(_segmento, proyeccion.segmento);
     _recorridoM = math.max(_recorridoM, proyeccion.recorridoM);
+    _medirDistanciaALaRuta(proyeccion.distanciaM);
     while (_paradas.isNotEmpty && distanciaM(p, _paradas.first) < llegadaM) {
       _paradas.removeAt(0);
     }
@@ -201,6 +228,15 @@ class NavegacionController extends ChangeNotifier {
       return;
     }
     _avisar();
+  }
+
+  void _medirDistanciaALaRuta(double metros) {
+    _distanciaALaRutaM = metros;
+    if (_fueraDeRuta) {
+      if (metros <= vueltaARutaM) _fueraDeRuta = false;
+    } else if (metros > fueraDeRutaM) {
+      _fueraDeRuta = true;
+    }
   }
 
   /// Una revisión de la ruta (CU-04): manda lo que falta y atiende la respuesta. Una falla (sin red, 503) no se
@@ -297,6 +333,7 @@ class NavegacionController extends ChangeNotifier {
       final proyeccion = _trazado!.proyectar(p);
       _segmento = proyeccion.segmento;
       _recorridoM = proyeccion.recorridoM;
+      _medirDistanciaALaRuta(proyeccion.distanciaM);
     }
     _cerrarAviso();
   }
@@ -326,6 +363,7 @@ class NavegacionController extends ChangeNotifier {
     final proyeccion = _trazado!.proyectar(p);
     _segmento = proyeccion.segmento;
     _recorridoM = proyeccion.recorridoM;
+    _medirDistanciaALaRuta(proyeccion.distanciaM);
     _avisar();
   }
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../controllers/eventos_controller.dart';
+import '../../controllers/guia_voz_controller.dart';
 import '../../controllers/map_controller.dart';
 import '../../controllers/navegacion_controller.dart';
 import '../../models/coordenada.dart';
@@ -9,12 +10,15 @@ import '../../models/navegacion.dart';
 import '../../models/ruta.dart';
 import '../../models/trafico.dart';
 import '../../services/rutas/servicio_rutas.dart';
+import '../../services/sesion/almacen_local.dart';
+import '../../services/voz/motor_voz.dart';
 import '../map/map_screen.dart';
 import '../map/mapa_base.dart';
 import '../tema/tema.dart';
 
 /// Vista Navegación activa (CU-03): sigue la posición del conductor y muestra la calle que sigue con el sentido del
-/// giro, y la distancia y el tiempo que faltan (RN-03.17, D-22). Se abre al tocar «Iniciar» en Cómo llegar.
+/// giro, y la distancia y el tiempo que faltan (RN-03.17, D-22). Se abre al tocar «Iniciar» en Cómo llegar. Una voz
+/// dice lo mismo que la pantalla, y un botón la silencia (T-128, RN-03.21, RN-03.22).
 class NavegacionActivaScreen extends StatelessWidget {
   const NavegacionActivaScreen({super.key});
 
@@ -27,6 +31,8 @@ class NavegacionActivaScreen extends StatelessWidget {
     final mapa = context.read<MapController>();
     final rutas = context.read<ServicioRutas>();
     final eventos = context.read<EventosController>();
+    final motorVoz = context.read<MotorVoz>();
+    final almacen = context.read<AlmacenLocal>();
     return MaterialPageRoute(
       builder: (_) => ChangeNotifierProvider(
         create: (_) => NavegacionController(
@@ -37,7 +43,17 @@ class NavegacionActivaScreen extends StatelessWidget {
           rutas: rutas, // CU-04: revisa la ruta Activa cada 5 segundos
           eventos: () => eventos.eventos,
         ),
-        child: const NavegacionActivaScreen(),
+        // T-128: la guía por voz sigue a la navegación desde que empieza.
+        child: ChangeNotifierProvider(
+          lazy: false,
+          create: (context) => GuiaVozController(
+            navegacion: context.read<NavegacionController>(),
+            motor: motorVoz,
+            almacen: almacen,
+            nombreTipo: (tipo) => eventos.catalogos?.tipo(tipo)?.nombre,
+          ),
+          child: const NavegacionActivaScreen(),
+        ),
       ),
     );
   }
@@ -98,21 +114,33 @@ class NavegacionActivaScreen extends StatelessWidget {
               left: 0,
               right: 0,
               bottom: 0,
-              child: HojaInferior(
-                padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                child: SafeArea(
-                  top: false,
-                  child: nav.activa
-                      ? Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (nav.aviso != null) _Aviso(nav: nav, aviso: nav.aviso!, eventos: eventos),
-                            _Resumen(nav: nav, sinUbicacion: mapa.posicion == null),
-                          ],
-                        )
-                      : _Fin(nav: nav),
-                ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // T-128: el botón de la voz va sobre la hoja, a la derecha, como en Google Maps.
+                  if (nav.activa)
+                    const Align(
+                      alignment: Alignment.centerRight,
+                      child: Padding(padding: EdgeInsets.fromLTRB(0, 0, 12, 12), child: _BotonVoz()),
+                    ),
+                  HojaInferior(
+                    padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                    child: SafeArea(
+                      top: false,
+                      child: nav.activa
+                          ? Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (nav.aviso != null) _Aviso(nav: nav, aviso: nav.aviso!, eventos: eventos),
+                                _Resumen(nav: nav, sinUbicacion: mapa.posicion == null),
+                              ],
+                            )
+                          : _Fin(nav: nav),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -133,8 +161,12 @@ class _Indicacion extends StatelessWidget {
     final esquema = Theme.of(context).colorScheme;
     final maniobra = nav.siguienteManiobra;
     final distancia = nav.distanciaASiguienteM;
-    final (icono, titulo, detalle) = maniobra == null
-        ? (Icons.flag, 'Sigue hasta el destino', nav.calleActual)
+    final calle = nav.calleActual;
+    final (icono, titulo, detalle) = nav.fueraDeRuta
+        // P-45: la voz dice lo mismo («Te saliste de la ruta»).
+        ? (Icons.wrong_location_outlined, 'Te saliste de la ruta', 'Vuelve a la ruta para seguir las indicaciones')
+        : maniobra == null
+        ? (Icons.flag, 'Sigue hasta el destino', calle == null || calleSinNombre(calle) ? null : calle)
         : (
             switch (maniobra.giro) {
               Giro.derecha => Icons.turn_right,
@@ -155,6 +187,59 @@ class _Indicacion extends StatelessWidget {
         ),
         subtitle: detalle == null ? null : Text(detalle, style: TextStyle(color: esquema.onPrimaryContainer)),
       ),
+    );
+  }
+}
+
+/// T-128: silencia o activa la voz (RN-03.22). Sin voz en español queda apagado, y la primera vez lo explica.
+class _BotonVoz extends StatelessWidget {
+  static const String mensajeSinVoz =
+      'Tu teléfono no tiene voz en español. Puedes instalarla en los ajustes de texto a voz del teléfono.';
+
+  const _BotonVoz();
+
+  @override
+  Widget build(BuildContext context) {
+    final voz = context.watch<GuiaVozController>();
+    if (voz.tomarAvisoSinVoz()) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) _avisarSinVoz(context);
+      });
+    }
+    final disponible = voz.disponible;
+    final silenciada = voz.silenciada;
+    final esquema = Theme.of(context).colorScheme;
+    return FloatingActionButton.small(
+      key: const Key('boton-voz'),
+      heroTag: 'guia-voz',
+      tooltip: !disponible
+          ? 'Voz no disponible'
+          : silenciada
+          ? 'Activar la voz'
+          : 'Silenciar la voz',
+      shape: const CircleBorder(),
+      backgroundColor: Colors.white,
+      foregroundColor: disponible && !silenciada ? esquema.primary : Colors.grey.shade600,
+      onPressed: () {
+        if (disponible) {
+          voz.alternarSilencio();
+        } else if (voz.disponibilidad == DisponibilidadVoz.sinEspanol) {
+          _avisarSinVoz(context);
+        }
+      },
+      child: Icon(
+        !disponible
+            ? Icons.voice_over_off
+            : silenciada
+            ? Icons.volume_off
+            : Icons.volume_up,
+      ),
+    );
+  }
+
+  static void _avisarSinVoz(BuildContext context) {
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      const SnackBar(key: Key('aviso-sin-voz'), content: Text(mensajeSinVoz)),
     );
   }
 }

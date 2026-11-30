@@ -25,6 +25,7 @@ import 'services/sesion/servicio_sesion.dart';
 import 'services/surtidores/servicio_surtidores.dart';
 import 'services/telemetria/servicio_telemetria.dart';
 import 'services/ubicacion/servicio_ubicacion.dart';
+import 'services/voz/motor_voz.dart';
 import 'storage/cola_reportes.dart';
 import 'views/map/mapa_base.dart';
 import 'views/map/mapa_mapbox.dart';
@@ -42,6 +43,7 @@ List<SingleChildWidget> createAppProviders({
   Conectividad? conectividad,
   ServicioBusqueda? servicioBusqueda,
   ServicioSurtidores? servicioSurtidores,
+  MotorVoz? motorVoz,
 }) => [
   ChangeNotifierProvider(create: (_) => NavigationController()),
   Provider<ApiClient>(
@@ -73,6 +75,8 @@ List<SingleChildWidget> createAppProviders({
             ? ServicioRutasDeEjemplo()
             : ServicioRutasApi(context.read<ApiClient>())),
   ),
+  // T-128 y D-51: la voz del teléfono para la guía de la navegación. Una sola para toda la app.
+  Provider<MotorVoz>.value(value: motorVoz ?? MotorVozTts()),
   // #191: la ruta hacia el lugar elegido vive en el mapa principal; «Cómo llegar» ya no es una pantalla aparte.
   ChangeNotifierProvider<RutaController>(
     create: (context) => RutaController(context.read<ServicioRutas>()),

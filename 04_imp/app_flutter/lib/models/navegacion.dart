@@ -139,6 +139,18 @@ class Maniobra {
   const Maniobra({required this.recorridoM, required this.calle, required this.giro, required this.primerTramo});
 }
 
+/// P-45: a más de 40 m del trazado, el conductor se salió de la ruta (por ejemplo, se pasó de una esquina).
+const double fueraDeRutaM = 40;
+
+/// P-45: vuelve a estar en la ruta a 25 m o menos. La diferencia con [fueraDeRutaM] evita que el temblor del GPS lo
+/// haga entrar y salir.
+const double vueltaARutaM = 25;
+
+/// P-45: después de una esquina, la voz espera a que el conductor avance 20 m por la calle nueva antes de anunciar la
+/// siguiente. Si se pasó de la esquina sin doblar, su posición sobre la ruta no avanza de la esquina y no se le
+/// anuncia una esquina que ya no es la suya.
+const double confirmarGiroM = 20;
+
 /// Un giro de menos de 30° es seguir derecho.
 const double giroMinimoGrados = 30;
 
@@ -200,12 +212,26 @@ List<Maniobra> planificarManiobras(Trazado trazado, List<TramoRuta> tramos) {
   return maniobras;
 }
 
-/// «gira a la derecha en Av. Las Américas».
-String textoManiobra(Maniobra m) => switch (m.giro) {
-  Giro.derecha => 'Gira a la derecha en ${m.calle}',
-  Giro.izquierda => 'Gira a la izquierda en ${m.calle}',
-  Giro.recto => 'Sigue derecho por ${m.calle}',
-};
+/// La red vial nombra «Sin nombre» a las calles sin nombre ni referencia en OpenStreetMap (05_contratos.md).
+bool calleSinNombre(String calle) {
+  final c = calle.trim().toLowerCase();
+  return c.isEmpty || c == 'sin nombre';
+}
+
+/// «gira a la derecha en Av. Las Américas». Una calle sin nombre se dice solo con el giro (T-128): «Gira a la
+/// derecha».
+String textoManiobra(Maniobra m) => textoGiro(m.giro, m.calle);
+
+/// La frase de [textoManiobra], con la calle que se le pase (la voz la lee con las abreviaturas completas).
+String textoGiro(Giro giro, String calle) {
+  final en = calleSinNombre(calle) ? '' : ' en $calle';
+  final por = calleSinNombre(calle) ? '' : ' por $calle';
+  return switch (giro) {
+    Giro.derecha => 'Gira a la derecha$en',
+    Giro.izquierda => 'Gira a la izquierda$en',
+    Giro.recto => 'Sigue derecho$por',
+  };
+}
 
 /// Para la distancia a la próxima esquina: «50 m», «1,2 km».
 String textoDistanciaCorta(double metros) => textoDistancia(metros.round());

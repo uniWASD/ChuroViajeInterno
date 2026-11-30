@@ -47,3 +47,30 @@ final RutaCalculada rutaRecta = RutaCalculada(
   trazado: [esquinaA, desplazar(esquinaA, esteM: 200), desplazar(esquinaA, esteM: 400)],
   tramos: const [TramoRuta('a', 'Calle Sucre'), TramoRuta('b', 'Calle Colón')],
 );
+
+/// T-128: las esquinas de [rutaZigzag].
+final Coordenada esquinaZigzagB = desplazar(esquinaA, esteM: 300);
+final Coordenada esquinaZigzagC = desplazar(esquinaZigzagB, surM: 200);
+final Coordenada esquinaZigzagD = desplazar(esquinaZigzagC, esteM: 300);
+
+/// 300 m al este por Calle Sucre, a la derecha 200 m por Av. Las Américas y a la izquierda 300 m por una calle sin
+/// nombre: un giro a cada lado.
+final RutaCalculada rutaZigzag = RutaCalculada(
+  estado: EstadoRuta.encontrada,
+  distanciaM: 800,
+  tiempoS: 160,
+  trazado: [
+    esquinaA,
+    desplazar(esquinaA, esteM: 150),
+    esquinaZigzagB,
+    desplazar(esquinaZigzagB, surM: 100),
+    esquinaZigzagC,
+    desplazar(esquinaZigzagC, esteM: 150),
+    esquinaZigzagD,
+  ],
+  tramos: const [
+    TramoRuta('osm:1:0:ida', 'Calle Sucre'),
+    TramoRuta('osm:2:0:ida', 'Av. Las Américas'),
+    TramoRuta('osm:3:0:ida', 'Sin nombre'),
+  ],
+);

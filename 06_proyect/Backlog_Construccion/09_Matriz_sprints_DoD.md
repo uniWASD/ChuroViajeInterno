@@ -904,7 +904,7 @@ Un issue está terminado cuando cumple las tres condiciones:
 
 ## Sprint 7 (26/11 – 30/11)
 
-8 issues · 18 puntos. T-126 y T-127 son correcciones que salieron al revisar los datos de ANH y al probar la congestión en la calle, y no suman puntos.
+9 issues · 21 puntos. T-126 y T-127 son correcciones que salieron al revisar los datos de ANH y al probar la congestión en la calle, y no suman puntos. T-128 se agregó el 30/11 (3 puntos).
 
 | Issue | Responsable | Casos de prueba |
 | --- | --- | --- |
@@ -916,6 +916,7 @@ Un issue está terminado cuando cumple las tres condiciones:
 | [T-104][Flutter] Política de privacidad ([#81](https://github.com/uniWASD/ChuroViajeInterno/issues/81)) | Franz | CP-133 |
 | [T-126][Java] La fecha de un dato de ANH es desde cuándo dice lo mismo ([#195](https://github.com/uniWASD/ChuroViajeInterno/issues/195)) | Marcelo | CP-209 a CP-212 |
 | [T-127][C++] Al pasar una esquina, la lectura se queda en la calle por la que avanza ([#197](https://github.com/uniWASD/ChuroViajeInterno/issues/197)) | Marcelo | CP-213 a CP-215 |
+| [T-128][Flutter] Guía por voz en la navegación ([#207](https://github.com/uniWASD/ChuroViajeInterno/issues/207)) | Alex | CP-216 a CP-223 |
 
 ### [T-101][WhatsApp/LLM] Prueba con mensajes reales · [#77](https://github.com/uniWASD/ChuroViajeInterno/issues/77)
 
@@ -1098,3 +1099,40 @@ Un issue está terminado cuando cumple las tres condiciones:
 | **CP-213** a 10 km/h por la avenida, a 0, 2, 4 y 6 m del eje y con cruces cada 85 m, hay congestión en las cuadras recorridas y en ninguna calle que cruza | Prueba automatizada y su salida en la CI |  |
 | **CP-214** con el auto a 4 m del eje y 2 m después de la esquina, la lectura va a la avenida; sin rumbo, a la calle que cruza; y hacia el sur, a la calle que cruza | Prueba automatizada y su salida en la CI |  |
 | **CP-215** lento a 4 m del eje hasta la esquina y doblando hacia la calle que cruza, la racha se corta y no hay congestión | Prueba automatizada y su salida en la CI |  |
+
+### [T-128][Flutter] Guía por voz en la navegación · [#207](https://github.com/uniWASD/ChuroViajeInterno/issues/207)
+
+**Responsable:** Alex · **Fechas:** 30/11
+
+**Historia de usuario y requisitos**
+
+- HU-05: Como conductor de la app, quiero calcular la ruta vehicular óptima hacia mi destino, para llegar por el camino más eficiente considerando datos viales vigentes.
+- HU-06: Como conductor navegando una ruta activa, quiero que el sistema me proponga una ruta alternativa cuando un evento vial afecte mi camino, para evitar demoras sin tener que buscarla yo.
+- RNF-13: La app deberá obtener la ubicación del conductor solo mientras está abierta, nunca en segundo plano, y el conductor podrá quitar el permiso cuando quiera.
+- RNF-15: Toda la app deberá estar en español.
+
+**Reglas y decisiones**
+
+- RN-03.21 y RN-03.22 ([CU-03](../../03_des/02_Arquitectura/04_reglas/CU-03_CalcularRutaOptima.md)); RN-04.27 ([CU-04](../../03_des/02_Arquitectura/04_reglas/CU-04_RecalcularRuta.md)); D-22, D-51 y P-42 a P-45 ([decisiones y parámetros](../../03_des/02_Arquitectura/08_decisiones_parametros.md)).
+
+**Criterios de aceptación**
+
+- Al empezar, la voz da la primera indicación, y antes de cada giro avisa a unos 200 m y a unos 50 m («Ahora, …»)
+- Las distancias van redondeadas y sin decimales, y una calle sin nombre se dice solo con el giro, en la voz y en la pantalla
+- Donde se sigue de frente no dice nada, salvo que cambie el nombre de la calle; sin más giros, «Sigue hasta el destino»; al llegar, «Llegaste a tu destino»
+- Los avisos de la revisión de la ruta van en una frase corta y una sola vez
+- Si el conductor se sale de la ruta, la voz lo dice una vez y no anuncia esquinas hasta que vuelve
+- Un botón silencia o activa la voz, y la elección se recuerda
+- Solo habla con la app en la pantalla, y funciona sin conexión con la voz en español del teléfono; sin ella, la app lo avisa y navega sin voz
+- Las pruebas que ya existían pasan y `flutter analyze` no suma avisos nuevos
+
+| Caso de prueba | Evidencia esperada | Validación |
+| --- | --- | --- |
+| **CP-216** en una ruta con giros a los dos lados, la primera indicación y, en cada giro, el aviso a 200 m y el de «Ahora», una vez cada uno | Salida de `flutter test` y video con sonido de una navegación en Tarija |  |
+| **CP-217** «Sigue derecho por …» donde solo cambia el nombre, «Sigue hasta el destino» y «Llegaste a tu destino» | Salida de `flutter test` y el final del video |  |
+| **CP-218** en una calle sin nombre, la voz y la pantalla dicen solo el giro, y las distancias van sin decimales | Salida de `flutter test` |  |
+| **CP-219** un accidente reportado desde otro teléfono sobre la ruta se dice en una frase corta, una sola vez | Salida de `flutter test` y video con sonido |  |
+| **CP-220** silenciar calla la voz al instante, y sigue silenciada en otra navegación y al reabrir la app | Salida de `flutter test` y video |  |
+| **CP-221** en segundo plano no habla, y al volver no repite lo ya dicho | Salida de `flutter test` y video con sonido |  |
+| **CP-222** en modo avión, después de iniciar la ruta, la voz sigue guiando; sin voz en español, la app lo avisa y navega sin voz | Video con sonido que muestre el modo avión y salida de `flutter test` |  |
+| **CP-223** al pasarse de una esquina y alejarse de la ruta, «Te saliste de la ruta» una vez, y calla hasta volver | Salida de `flutter test` y video con sonido |  |

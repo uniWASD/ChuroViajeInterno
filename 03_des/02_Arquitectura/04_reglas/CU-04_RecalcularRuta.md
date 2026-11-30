@@ -2,7 +2,7 @@
 
 [Índice de reglas](README.md) · [Índice de la arquitectura](../README.md)
 
-Cubre HU-06 y HU-13, y los requisitos RF-06, RF-14 y RNF-13. Las reglas RN-04.1 a RN-04.12 y RN-04.22 a RN-04.26 son de la telemetría que detecta la congestión; de RN-04.13 a RN-04.19 y RN-04.21, del recálculo. RN-04.20 cubre los datos del simulador.
+Cubre HU-06 y HU-13, y los requisitos RF-06, RF-14 y RNF-13. Las reglas RN-04.1 a RN-04.12 y RN-04.22 a RN-04.26 son de la telemetría que detecta la congestión; de RN-04.13 a RN-04.19, RN-04.21 y RN-04.27, del recálculo. RN-04.20 cubre los datos del simulador.
 
 ## Reglas
 
@@ -34,6 +34,7 @@ Cubre HU-06 y HU-13, y los requisitos RF-06, RF-14 y RNF-13. Las reglas RN-04.1 
 | RN-04.24 | La racha lenta sigue cuando el recorrido pasa a la cuadra siguiente de la misma calle: el tramo que empieza donde terminó el anterior, con el mismo nombre y con menos de 40 grados de cambio de dirección. Doblar a otra calle corta la racha. Al cumplir los 2 minutos se informan como congestionadas todas las cuadras de la racha. | Tramo, RedVial | Issue #172, [D-44](../08_decisiones_parametros.md), [P-38](../08_decisiones_parametros.md) |
 | RN-04.25 | Cada congestión que informa el motor trae el trazado de su tramo. El backend lo guarda al crear la congestión y la app la dibuja como una línea sobre la calle, con el color de su nivel. Una congestión sin trazado se sigue mostrando como un punto. Desde #191, las cuadras congestionadas seguidas, del mismo sentido y del mismo nivel, se dibujan como una sola línea de donde empieza a donde acaba, y la ruta se pinta de amarillo o de rojo donde pasa por una congestión de su mismo sentido. | EventoVial, Tramo | Issue #172, [D-45](../08_decisiones_parametros.md) |
 | RN-04.26 | **Sigue avanzando.** Mientras va lento, el recorrido tiene que moverse al menos 10 m cada 90 segundos. Si lleva más tiempo sin hacerlo, no informa congestión, aunque cumpla RN-04.23; cuando vuelve a avanzar, informa otra vez. Así no cuenta quien se acercó despacio a un lugar y estacionó con la app abierta, y una fila que avanza a tirones sí. | LecturaTelemetría | [P-40](../08_decisiones_parametros.md) |
+| RN-04.27 | La guía por voz también dice el aviso de la revisión de la ruta, una sola vez y en una frase corta: el tipo del evento y «adelante» («Accidente adelante»), o «Hay un evento adelante» si es de tipo Otro o no se conoce; con alternativa agrega «Hay una ruta mejor; acéptala en la pantalla». La alternativa se acepta o se rechaza solo en la pantalla. | Controlador de la guía por voz (app) | Issue #207, RN-04.17, RN-04.19, [RN-03.21](CU-03_CalcularRutaOptima.md) |
 
 El prototipo usa umbrales fijos de 25 y 10 km/h. Aquí dependen del tipo de vía, porque en una zona residencial lo normal ya es ir a 15 o 25 km/h. El cambio se confirmó el 06/10/2026 y está registrado como [P-02](../08_decisiones_parametros.md).
 
@@ -61,5 +62,5 @@ El recálculo:
 2. **Controlador REST de rutas (backend).** Comprueba el JWT y llama al servicio del modelo que revisa rutas.
 3. **Modelo (backend y motor core).** Comprueba si algún evento vigente toca lo que falta de la ruta (RN-04.13, RN-04.14). Si lo hay, calcula la alternativa y la compara con la ruta actual (RN-04.15, RN-04.16, RN-04.19).
 4. **Controlador REST de rutas (backend).** Devuelve «sin cambios», «sin alternativa» o la ruta alternativa, con el evento que la provocó.
-5. **Controlador de navegación (app) y vista Navegación activa.** Muestran el aviso sin tapar la navegación (RN-04.17).
+5. **Controlador de navegación (app) y vista Navegación activa.** Muestran el aviso sin tapar la navegación (RN-04.17), y la guía por voz lo dice una vez (RN-04.27).
 6. **Vista Navegación activa.** Si el conductor acepta, la alternativa pasa a ser la ruta Activa. Si la rechaza, sigue la original con el evento a la vista (RN-04.18). Si no responde en 15 segundos, el aviso se cierra y sigue la original (RN-04.21).

@@ -560,6 +560,57 @@ Un issue está terminado cuando cumple las tres condiciones:
 | **CP-122** con la app abierta 1 minuto llegan 4 envíos al backend; con la app minimizada, ninguno | Video corto de la pantalla y registro del backend con los envíos recibidos |  |
 | **CP-123** al revocar el permiso de ubicación, la telemetría se detiene y el mapa sigue funcionando | Video corto de la pantalla |  |
 
+## Sprint 5.5 (19/11 – 21/11)
+
+1 issue. Corrige lo que salió al probar la app y acerca su aspecto al diseño de pantallas.
+
+| Issue | Responsable | Casos de prueba |
+| --- | --- | --- |
+| [T-123][Sprint 5.5] Ajustes de mapa, navegación y tráfico ([#172](https://github.com/uniWASD/ChuroViajeInterno/issues/172)) | Marcelo | CP-171 a CP-191 |
+
+### [T-123][Sprint 5.5] Ajustes de mapa, navegación y tráfico · [#172](https://github.com/uniWASD/ChuroViajeInterno/issues/172)
+
+**Responsable:** Marcelo · **Fechas:** 19/11 – 21/11
+
+**Reglas y decisiones**
+
+- RN-04.22 a RN-04.25, D-44, D-45, P-36 a P-38 ([CU-04](../../03_des/02_Arquitectura/04_reglas/CU-04_RecalcularRuta.md)); RN-02.17 y D-46 ([CU-02](../../03_des/02_Arquitectura/04_reglas/CU-02_VisualizarEventosViales.md)); RN-03.19, RN-03.20, D-47 y P-19 ([CU-03](../../03_des/02_Arquitectura/04_reglas/CU-03_CalcularRutaOptima.md)).
+
+**Criterios de aceptación**
+
+- Un teléfono quieto o alguien que no venía manejando no marca congestión
+- La racha lenta sigue en la cuadra siguiente de la misma calle
+- La congestión se ve a lo largo de la calle, con el color de su nivel
+- Al navegar desaparece lo ya recorrido
+- El gesto de atrás no saca de la app de golpe
+- El mapa se parece a Google Maps y las pantallas siguen el diseño
+- Eventos es una hoja a media pantalla sobre el mapa; al tocar un evento el mapa va hasta él y el detalle muestra «Real», «Falso» y cuántos votaron cada cosa
+- Arriba del mapa hay una barra de búsqueda en lugar del encabezado, sin micrófono: encuentra calles, lugares conocidos y surtidores, y el lugar elegido queda listo para «Cómo llegar»
+
+| Caso de prueba | Evidencia esperada | Validación |
+| --- | --- | --- |
+| **CP-171** un teléfono que manejó y después queda quieto 2 minutos junto a la avenida no produce congestión | Prueba automatizada y su salida en la CI |  |
+| **CP-172** un recorrido lento que nunca superó 15 km/h no produce congestión; si antes manejó 15 s a 40 km/h, sí | Prueba automatizada y su salida en la CI |  |
+| **CP-173** después de manejar, una fila que avanza a tirones durante 2 minutos produce congestión | Prueba automatizada y su salida en la CI |  |
+| **CP-174** una racha lenta que cruza a la cuadra siguiente de la misma calle congestiona las dos cuadras; si dobla, se corta | Prueba automatizada y su salida en la CI |  |
+| **CP-175** cada congestión trae exactamente tramo, punto, nivel, simulado y trazado | Prueba automatizada y su salida en la CI |  |
+| **CP-176** la congestión con trazado se guarda con él y `GET /eventos` lo devuelve; sin trazado sale como antes | Prueba automatizada y su salida en la CI |  |
+| **CP-177** la congestión con trazado se ve como línea naranja o roja y al tocarla se abre la ficha | Prueba de widget y captura o video en el teléfono |  |
+| **CP-178** al avanzar por la ruta desaparece lo ya recorrido, también después de recalcular o aceptar una alternativa | Pruebas de la función de recorte y video en el teléfono |  |
+| **CP-179** el gesto de atrás cierra la hoja abierta, vuelve a Mapa y solo sale si se repite en 2 segundos | Pruebas de widget y video en un teléfono con Android 14 o superior |  |
+| **CP-180** el mapa se parece a Google Maps en colores, calles, etiquetas y lugares | Capturas de antes y después |  |
+| **CP-182** `GET /eventos` y la respuesta del voto traen cuántos votos «real» y «falso» lleva cada evento de conductores; la congestión no los trae | Prueba automatizada y su salida en la CI |  |
+| **CP-183** Eventos abre a media pantalla sobre el mapa y se desliza hacia abajo hasta dejar solo el asa | Prueba de widget y video en el teléfono |  |
+| **CP-184** al tocar un evento el mapa va hasta él y se abre el detalle con «Real», «Falso» y el conteo de votos | Prueba de widget y video en el teléfono |  |
+| **CP-181** las pantallas que ya existen (Mapa con la ficha, Eventos, Reportar evento, Cómo llegar y Navegación) siguen el aspecto del diseño | Capturas junto al frame del Figma |  |
+| **CP-185** `preparar_lugares.py` pone cada lugar de OSM en su categoría y deja fuera las estaciones de servicio | Prueba automatizada (unittest) |  |
+| **CP-186** las calles salen una vez por calle, recortadas a la mancha urbana, y los lugares repetidos se juntan; del extracto sale el JSON | Prueba automatizada (unittest) |  |
+| **CP-187** el backend carga los lugares una vez por extracto, descarta los que están fuera o mal formados y, si el archivo no sirve, conserva los de antes | Prueba automatizada y su salida en la CI |  |
+| **CP-188** `GET /lugares` encuentra sin tildes, por comienzo de palabra y con abreviaturas, incluye surtidores y ordena por coincidencia y cercanía | Prueba automatizada y su salida en la CI |  |
+| **CP-189** `GET /lugares` pide sesión, al menos 2 letras y la ubicación completa | Prueba automatizada y su salida en la CI |  |
+| **CP-190** la app espera a que el conductor termine de escribir, busca una vez y descarta las respuestas que llegan tarde | Prueba unitaria |  |
+| **CP-191** la barra reemplaza al encabezado; al elegir un resultado el mapa va hasta él con su nombre, y el gesto de atrás cierra primero la lista | Prueba de widget, capturas y video en el teléfono |  |
+
 ## Sprint 6 (19/11 – 25/11)
 
 10 issues · 29 puntos.
@@ -783,9 +834,77 @@ Un issue está terminado cuando cumple las tres condiciones:
 | --- | --- | --- |
 | **CP-145** POST /sesion/prueba funciona en pruebas.dominio y responde 403 en el dominio de producción | Salida del comando de comprobación, sin IPs internas, llaves ni contraseñas |  |
 
+## Sprint 6.5 (24/11 – 25/11)
+
+2 issues. Corrige la interfaz después de revisarla con el diseño y optimiza la app y la telemetría.
+
+| Issue | Responsable | Casos de prueba |
+| --- | --- | --- |
+| [T-124][Sprint 6.5] Correcciones de interfaz ([#191](https://github.com/uniWASD/ChuroViajeInterno/issues/191)) | Marcelo | CP-192 a CP-201 |
+| [T-125][Sprint 6.5] Optimización de la app y de la telemetría ([#193](https://github.com/uniWASD/ChuroViajeInterno/issues/193)) | Marcelo | CP-202 a CP-208 |
+
+### [T-124][Sprint 6.5] Correcciones de interfaz: hoja del lugar, Cómo llegar en el mapa, tráfico y reporte a 1 km · [#191](https://github.com/uniWASD/ChuroViajeInterno/issues/191)
+
+**Responsable:** Marcelo · **Fechas:** 24/11 – 25/11
+
+**Reglas y decisiones**
+
+- RN-01.5 y P-39 ([CU-01](../../03_des/02_Arquitectura/04_reglas/CU-01_ReportarEventoVial.md)); D-49 y P-06 ([decisiones](../../03_des/02_Arquitectura/08_decisiones_parametros.md)); RN-04.25 ([CU-04](../../03_des/02_Arquitectura/04_reglas/CU-04_RecalcularRuta.md)); RN-05.4 ([CU-05](../../03_des/02_Arquitectura/04_reglas/CU-05_ConsultarDisponibilidadCombustible.md)).
+
+**Criterios de aceptación**
+
+- En el mapa solo queda la campana, y reportar en la posición sigue tomando 3 toques
+- Al tocar un lugar se abre su hoja con la distancia, el tiempo, «Notificar», «Ir» y «Cómo llegar»
+- «Cómo llegar» se ve en el mismo mapa con «Iniciar» y «Otra parada»
+- La ruta se pinta de amarillo o rojo donde hay congestión, y la congestión se ve de donde empieza a donde acaba
+- Se puede notificar un evento a 1 km o menos de la posición, en la hoja del diseño, sin imagen ni comentario
+- Los surtidores ya no muestran el ícono junto a (i), la hora exacta ni el estado de ANH
+- Al iniciar la navegación, la cámara se centra en el conductor
+
+| Caso de prueba | Evidencia esperada | Validación |
+| --- | --- | --- |
+| **CP-192** un reporte a 1 km o menos de la posición se acepta, más lejos se rechaza con `UBICACION_LEJANA` y sin la posición se acepta como antes | Prueba automatizada y su salida en la CI |  |
+| **CP-193** `GET /catalogos` trae el radio del reporte (1000 m) | Prueba automatizada y su salida en la CI |  |
+| **CP-194** la app no envía un reporte a más de 1 km y lo avisa; a 1 km o menos lo envía con el punto y la posición | Prueba unitaria |  |
+| **CP-195** en el mapa solo queda la campana; al tocar un punto o un lugar se abre su hoja con la distancia, el tiempo, «Notificar», «Ir» y «Cómo llegar» | Prueba de widget y video en el teléfono |  |
+| **CP-196** «Ir» abre la navegación; «Cómo llegar» dibuja la ruta en el mapa con «Iniciar» y «Otra parada», y una parada nueva recalcula | Prueba de widget y video en el teléfono |  |
+| **CP-197** la ruta se pinta de amarillo o rojo donde pasa por una congestión de su mismo sentido | Pruebas de la función y captura en el teléfono |  |
+| **CP-198** las cuadras congestionadas seguidas del mismo sentido y nivel se unen en una línea | Pruebas de la función y captura en el teléfono |  |
+| **CP-199** la campana abre «Notificar evento» y el reporte se completa en 3 toques, sin imagen ni comentario | Prueba de widget y captura en el teléfono |  |
+| **CP-200** los surtidores no muestran el ícono junto a (i), la hora exacta ni el estado de ANH; la distancia lleva el auto y los litros van entre paréntesis | Prueba de widget y captura en el teléfono |  |
+| **CP-201** al iniciar la navegación la cámara se centra en el conductor sobre la ruta | Video en el teléfono |  |
+
+### [T-125][Sprint 6.5] Optimización de la app y de la telemetría · [#193](https://github.com/uniWASD/ChuroViajeInterno/issues/193)
+
+**Responsable:** Marcelo · **Fechas:** 25/11
+
+**Reglas y decisiones**
+
+- RN-04.26 y P-40 ([CU-04](../../03_des/02_Arquitectura/04_reglas/CU-04_RecalcularRuta.md)); P-13 ([decisiones](../../03_des/02_Arquitectura/08_decisiones_parametros.md)).
+
+**Criterios de aceptación**
+
+- Al cambiar de pestaña no queda abierto nada de la anterior; el lugar elegido y su ruta se conservan
+- En Eventos y Surtidores, tocar el mapa de fondo no elige un punto, y un marcador lleva a la pestaña de su detalle
+- La lista de Surtidores se desplaza sin trabarse mientras el GPS cambia
+- No quedan marcadores ni líneas de la ruta repetidos en el mapa
+- Con el auto quieto y la app abierta siguen llegando lecturas de telemetría
+- Los marcadores se ven del mismo tamaño y color que antes
+- Acercarse despacio y estacionar no marca congestión; una fila que avanza a tirones sí
+
+| Caso de prueba | Evidencia esperada | Validación |
+| --- | --- | --- |
+| **CP-202** al cambiar de pestaña se cierran la búsqueda, los detalles de evento y surtidor, el surtidor desplegado, «Notificar evento» y la elección de parada; el lugar elegido y su ruta se conservan | Prueba de widget y video en el teléfono |  |
+| **CP-203** en Eventos y Surtidores, tocar el mapa de fondo no elige un punto; el marcador de un surtidor lleva a Surtidores y el de un evento, a Eventos | Prueba de widget y video en el teléfono |  |
+| **CP-204** la pantalla principal y la lista de Surtidores no se reconstruyen con cada posición del GPS, y la lista se desplaza sin trabarse | Prueba de widget y video en el teléfono |  |
+| **CP-205** cada capa del mapa se dibuja de a una vez: al navegar no queda un pedazo de ruta repetido | Prueba unitaria y video en el teléfono |  |
+| **CP-206** el mapa y la telemetría comparten una sola lectura del GPS; con el auto quieto llegan lecturas a `POST /telemetria` | Prueba unitaria y salida del registro del servidor |  |
+| **CP-207** cada imagen de marcador se registra una sola vez en el mapa y los marcadores se ven igual que antes | Prueba unitaria y captura en el teléfono |  |
+| **CP-208** acercarse despacio unos 30 m y estacionar no es congestión; una fila a tirones sí lo es (RN-04.26) | Prueba automatizada y su salida en la CI |  |
+
 ## Sprint 7 (26/11 – 30/11)
 
-6 issues · 18 puntos.
+9 issues · 21 puntos. T-126 y T-127 son correcciones que salieron al revisar los datos de ANH y al probar la congestión en la calle, y no suman puntos. T-128 se agregó el 30/11 (3 puntos).
 
 | Issue | Responsable | Casos de prueba |
 | --- | --- | --- |
@@ -795,6 +914,9 @@ Un issue está terminado cuando cumple las tres condiciones:
 | [T-109][C++] Rendimiento con la red real de Tarija ([#90](https://github.com/uniWASD/ChuroViajeInterno/issues/90)) | Marcelo | CP-153 |
 | [T-110][Servidor] Despliegue final y revisión de seguridad ([#91](https://github.com/uniWASD/ChuroViajeInterno/issues/91)) | Marcelo | CP-154 |
 | [T-104][Flutter] Política de privacidad ([#81](https://github.com/uniWASD/ChuroViajeInterno/issues/81)) | Franz | CP-133 |
+| [T-126][Java] La fecha de un dato de ANH es desde cuándo dice lo mismo ([#195](https://github.com/uniWASD/ChuroViajeInterno/issues/195)) | Marcelo | CP-209 a CP-212 |
+| [T-127][C++] Al pasar una esquina, la lectura se queda en la calle por la que avanza ([#197](https://github.com/uniWASD/ChuroViajeInterno/issues/197)) | Marcelo | CP-213 a CP-215 |
+| [T-128][Flutter] Guía por voz en la navegación ([#207](https://github.com/uniWASD/ChuroViajeInterno/issues/207)) | Alex | CP-216 a CP-223 |
 
 ### [T-101][WhatsApp/LLM] Prueba con mensajes reales · [#77](https://github.com/uniWASD/ChuroViajeInterno/issues/77)
 
@@ -923,3 +1045,94 @@ Un issue está terminado cuando cumple las tres condiciones:
 | Caso de prueba | Evidencia esperada | Validación |
 | --- | --- | --- |
 | **CP-133** desde la vista Inicio de sesión, sin cuenta, se abre la política y menciona al proveedor del LLM y a ANH | Captura de pantalla |  |
+
+### [T-126][Java] La fecha de un dato de ANH es desde cuándo dice lo mismo · [#195](https://github.com/uniWASD/ChuroViajeInterno/issues/195)
+
+**Responsable:** Marcelo · **Fechas:** 26/11
+
+**Historia de usuario y requisitos**
+
+- HU-07: Como conductor de la app, quiero consultar el estado de disponibilidad de combustible en surtidores cercanos, para evitar dirigirme a uno que esté agotado.
+- HU-14: Como sistema, quiero consultar periódicamente la API de ANH Abastecimiento, para mantener actualizado el estado de los surtidores con el saldo y el estado que informa ANH, además de los mensajes de WhatsApp.
+
+**Reglas y decisiones**
+
+- RN-09.13, RN-09.14 y RN-09.17 ([CU-09](../../03_des/02_Arquitectura/04_reglas/CU-09_ConsultarEstadoANH.md)); RN-05.3 ([CU-05](../../03_des/02_Arquitectura/04_reglas/CU-05_ConsultarDisponibilidadCombustible.md)); D-50 ([decisiones](../../03_des/02_Arquitectura/08_decisiones_parametros.md)).
+
+**Criterios de aceptación**
+
+- Si ANH sigue diciendo lo mismo con un `updated_at` nuevo, un aviso de WhatsApp o una confirmación más reciente que el último cambio de ANH es el dato que se muestra
+- Si ANH pasa de agotado a disponible (o al revés) o suben sus litros, su dato vuelve a ser el más reciente
+- Los litros y el estado de ANH se guardan en cada lectura nueva, aunque la fecha del dato no cambie
+- Una lectura con un `updated_at` más viejo que el último aceptado no cambia nada
+- La vigencia de 6 horas se sigue contando desde la última lectura
+
+| Caso de prueba | Evidencia esperada | Validación |
+| --- | --- | --- |
+| **CP-209** ANH sigue en 0 litros con un `updated_at` nuevo: la fecha del dato se queda y GET /surtidores muestra el aviso de WhatsApp | Prueba automatizada y su salida en la CI |  |
+| **CP-210** ANH pasa de 0 litros a tener saldo: la fecha del dato pasa a su `updated_at` y GET /surtidores muestra el dato de ANH | Prueba automatizada y su salida en la CI |  |
+| **CP-211** suben los litros de ANH sin cambiar la disponibilidad: la fecha del dato pasa a su `updated_at` y gana sobre un «se acabó» de WhatsApp anterior | Prueba automatizada y su salida en la CI |  |
+| **CP-212** bajan los litros de ANH sin agotarse: se guardan los litros nuevos y la fecha del dato se queda | Prueba automatizada y su salida en la CI |  |
+
+### [T-127][C++] Al pasar una esquina, la lectura se queda en la calle por la que avanza · [#197](https://github.com/uniWASD/ChuroViajeInterno/issues/197)
+
+**Responsable:** Marcelo · **Fechas:** 26/11
+
+**Historia de usuario y requisitos**
+
+- HU-13: Como sistema, quiero recibir la posición de los conductores mientras tienen la app abierta, para calcular su velocidad y detectar congestión sin depender solo de los reportes manuales.
+
+**Reglas y decisiones**
+
+- RN-04.8, RN-04.10 y RN-04.24 ([CU-04](../../03_des/02_Arquitectura/04_reglas/CU-04_RecalcularRuta.md)); P-41 ([parámetros](../../03_des/02_Arquitectura/08_decisiones_parametros.md)).
+
+**Criterios de aceptación**
+
+- A 10 km/h durante 2 minutos por una avenida con cruces cada 85 m, a 4 m del eje, se informa congestión
+- Con rumbo, una lectura a 30 m o menos de un tramo alineado con el avance (diferencia de 45° o menos) se asigna a ese tramo, aunque un tramo cruzado esté más cerca
+- Doblar a la calle que cruza sigue cortando la racha lenta
+- Sin rumbo, la lectura va al tramo más cercano, como antes
+- Pasan las pruebas del núcleo que ya existían y la CI está en verde
+
+| Caso de prueba | Evidencia esperada | Validación |
+| --- | --- | --- |
+| **CP-213** a 10 km/h por la avenida, a 0, 2, 4 y 6 m del eje y con cruces cada 85 m, hay congestión en las cuadras recorridas y en ninguna calle que cruza | Prueba automatizada y su salida en la CI |  |
+| **CP-214** con el auto a 4 m del eje y 2 m después de la esquina, la lectura va a la avenida; sin rumbo, a la calle que cruza; y hacia el sur, a la calle que cruza | Prueba automatizada y su salida en la CI |  |
+| **CP-215** lento a 4 m del eje hasta la esquina y doblando hacia la calle que cruza, la racha se corta y no hay congestión | Prueba automatizada y su salida en la CI |  |
+
+### [T-128][Flutter] Guía por voz en la navegación · [#207](https://github.com/uniWASD/ChuroViajeInterno/issues/207)
+
+**Responsable:** Alex · **Fechas:** 30/11
+
+**Historia de usuario y requisitos**
+
+- HU-05: Como conductor de la app, quiero calcular la ruta vehicular óptima hacia mi destino, para llegar por el camino más eficiente considerando datos viales vigentes.
+- HU-06: Como conductor navegando una ruta activa, quiero que el sistema me proponga una ruta alternativa cuando un evento vial afecte mi camino, para evitar demoras sin tener que buscarla yo.
+- RNF-13: La app deberá obtener la ubicación del conductor solo mientras está abierta, nunca en segundo plano, y el conductor podrá quitar el permiso cuando quiera.
+- RNF-15: Toda la app deberá estar en español.
+
+**Reglas y decisiones**
+
+- RN-03.21 y RN-03.22 ([CU-03](../../03_des/02_Arquitectura/04_reglas/CU-03_CalcularRutaOptima.md)); RN-04.27 ([CU-04](../../03_des/02_Arquitectura/04_reglas/CU-04_RecalcularRuta.md)); D-22, D-51 y P-42 a P-45 ([decisiones y parámetros](../../03_des/02_Arquitectura/08_decisiones_parametros.md)).
+
+**Criterios de aceptación**
+
+- Al empezar, la voz da la primera indicación, y antes de cada giro avisa a unos 200 m y a unos 50 m («Ahora, …»)
+- Las distancias van redondeadas y sin decimales, y una calle sin nombre se dice solo con el giro, en la voz y en la pantalla
+- Donde se sigue de frente no dice nada, salvo que cambie el nombre de la calle; sin más giros, «Sigue hasta el destino»; al llegar, «Llegaste a tu destino»
+- Los avisos de la revisión de la ruta van en una frase corta y una sola vez
+- Si el conductor se sale de la ruta, la voz lo dice una vez y no anuncia esquinas hasta que vuelve
+- Un botón silencia o activa la voz, y la elección se recuerda
+- Solo habla con la app en la pantalla, y funciona sin conexión con la voz en español del teléfono; sin ella, la app lo avisa y navega sin voz
+- Las pruebas que ya existían pasan y `flutter analyze` no suma avisos nuevos
+
+| Caso de prueba | Evidencia esperada | Validación |
+| --- | --- | --- |
+| **CP-216** en una ruta con giros a los dos lados, la primera indicación y, en cada giro, el aviso a 200 m y el de «Ahora», una vez cada uno | Salida de `flutter test` y video con sonido de una navegación en Tarija |  |
+| **CP-217** «Sigue derecho por …» donde solo cambia el nombre, «Sigue hasta el destino» y «Llegaste a tu destino» | Salida de `flutter test` y el final del video |  |
+| **CP-218** en una calle sin nombre, la voz y la pantalla dicen solo el giro, y las distancias van sin decimales | Salida de `flutter test` |  |
+| **CP-219** un accidente reportado desde otro teléfono sobre la ruta se dice en una frase corta, una sola vez | Salida de `flutter test` y video con sonido |  |
+| **CP-220** silenciar calla la voz al instante, y sigue silenciada en otra navegación y al reabrir la app | Salida de `flutter test` y video |  |
+| **CP-221** en segundo plano no habla, y al volver no repite lo ya dicho | Salida de `flutter test` y video con sonido |  |
+| **CP-222** en modo avión, después de iniciar la ruta, la voz sigue guiando; sin voz en español, la app lo avisa y navega sin voz | Video con sonido que muestre el modo avión y salida de `flutter test` |  |
+| **CP-223** al pasarse de una esquina y alejarse de la ruta, «Te saliste de la ruta» una vez, y calla hasta volver | Salida de `flutter test` y video con sonido |  |

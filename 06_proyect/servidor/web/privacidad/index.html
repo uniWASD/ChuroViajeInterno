@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Política de privacidad · ChuroViaje</title>
+<meta name="description" content="Qué datos recoge ChuroViaje, para qué los usa y cuánto tiempo los guarda.">
+<style>
+  :root { --azul: #3F58FF; --azul-claro: #BADBF6; --texto: #1F1F1F; --secundario: #5F5F5F; --borde: #D0D0D0; --fondo: #FFFFFF; --suave: #F5F7FF; }
+  @media (prefers-color-scheme: dark) {
+    :root { --texto: #ECECEC; --secundario: #B5B5B5; --borde: #3A3A3A; --fondo: #121212; --suave: #1C2033; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--texto); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { background: var(--azul); color: #fff; padding: 28px 20px 24px; }
+  header .marca { font-weight: 700; letter-spacing: .02em; opacity: .9; font-size: 15px; }
+  header h1 { margin: 6px 0 4px; font-size: 28px; line-height: 1.2; }
+  header p { margin: 0; opacity: .9; font-size: 15px; }
+  main { max-width: 760px; margin: 0 auto; padding: 8px 20px 48px; }
+  h2 { font-size: 21px; margin: 32px 0 8px; }
+  p, li { color: var(--texto); }
+  ul { padding-left: 22px; }
+  li { margin: 4px 0; }
+  .resumen { background: var(--suave); border-left: 4px solid var(--azul); border-radius: 8px; padding: 14px 18px; margin-top: 24px; }
+  .resumen ul { margin: 6px 0 0; }
+  .tabla { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 8px; border-bottom: 1px solid var(--borde); }
+  th { color: var(--secundario); font-weight: 600; }
+  a { color: var(--azul); }
+  @media (prefers-color-scheme: dark) { a { color: var(--azul-claro); } }
+  footer { color: var(--secundario); font-size: 14px; border-top: 1px solid var(--borde); margin-top: 40px; padding-top: 16px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="marca">ChuroViaje</div>
+  <h1>Política de privacidad</h1>
+  <p>Última actualización: 28 de noviembre de 2026</p>
+</header>
+<main>
+  <p>ChuroViaje es una app de rutas, eventos viales y combustible para Tarija. La hace un equipo de estudiantes de Ingeniería de Sistemas, como proyecto de la materia Taller de Sistemas de Información. Aquí contamos qué datos usa la app, para qué y cuánto tiempo los guardamos.</p>
+
+  <div class="resumen">
+    <strong>En pocas palabras</strong>
+    <ul>
+      <li>Entras con tu cuenta de Google y de ella solo guardamos un número que la identifica: no guardamos tu nombre, tu correo ni tu foto.</li>
+      <li>Tu ubicación se usa solo con la app abierta en la pantalla, nunca en segundo plano, y no guardamos tus rutas.</li>
+      <li>Nadie ve quién reportó un evento, quién votó ni quién confirmó una recarga.</li>
+      <li>Leemos mensajes de algunos grupos de WhatsApp de Tarija donde se avisa sobre combustible, y su texto se analiza con Gemini, de Google.</li>
+      <li>Parte del estado de los surtidores viene de los datos públicos de la ANH.</li>
+    </ul>
+  </div>
+
+  <h2>Qué datos recogemos y para qué</h2>
+  <ul>
+    <li><strong>Tu cuenta de Google.</strong> Sirve para que solo entren conductores con una cuenta real. Google nos confirma quién eres y guardamos solo el identificador de la cuenta. No guardamos contraseñas.</li>
+    <li><strong>Tu ubicación, solo con la app abierta.</strong> Con ella calculamos tu ruta, te mostramos los surtidores cercanos y comprobamos que un evento que reportas esté a 1 km o menos de ti. Puedes quitar el permiso de ubicación cuando quieras desde los ajustes del teléfono; la app sigue funcionando, solo que sin esas funciones.</li>
+    <li><strong>Velocidad y posición mientras manejas con la app abierta.</strong> Las usamos para detectar dónde hay tráfico lento. Llegan al servidor sin tu nombre ni tu cuenta, con un código que cambia todos los días, y se borran a los pocos minutos de analizarse. No guardamos el historial de por dónde fuiste.</li>
+    <li><strong>Lo que aportas:</strong> los eventos que reportas (accidentes, controles, bloqueos y otros), tus votos de «real» o «falso» y tus confirmaciones de recarga de combustible. Los demás conductores los ven, pero nunca con tu nombre ni con tu cuenta.</li>
+    <li><strong>Tus rutas.</strong> Se calculan en el servidor y viven solo en tu teléfono mientras navegas. El servidor no las guarda.</li>
+  </ul>
+
+  <h2>Mensajes de los grupos de WhatsApp</h2>
+  <p>Para saber dónde hay combustible, el sistema lee los mensajes de algunos grupos de WhatsApp de Tarija donde la gente avisa si hay gasolina o diésel. No guardamos el número ni el nombre de quien escribió el mensaje.</p>
+  <p>El texto y la fecha de cada mensaje, con los números de teléfono tapados, se envían para su análisis a <strong>Gemini, el servicio de inteligencia artificial de Google</strong>. Usamos la capa gratuita de Gemini, y en ella Google puede usar lo que se le envía para mejorar sus productos, y esos textos pueden ser leídos por revisores humanos. El texto de un mensaje se borra de nuestro sistema apenas se analiza, o a los 30 minutos como máximo.</p>
+
+  <h2>Datos de la ANH</h2>
+  <p>Parte del estado de los surtidores (si tienen combustible y cuántos litros) viene de los datos públicos de la <strong>Agencia Nacional de Hidrocarburos (ANH)</strong>. Son datos de las estaciones de servicio, no de personas. El servidor los consulta por su cuenta y no le envía a la ANH ningún dato tuyo ni de otros conductores.</p>
+
+  <h2>Otros servicios que usa la app</h2>
+  <ul>
+    <li><strong>Google</strong>, para iniciar sesión.</li>
+    <li><strong>Mapbox</strong>, que dibuja el mapa. Para mostrarte el mapa, tu teléfono le pide a Mapbox las imágenes de la zona que estás viendo.</li>
+    <li>Las calles para calcular rutas salen de <strong>OpenStreetMap</strong> (© colaboradores de OpenStreetMap). Esa información está en nuestro servidor y no se comparte contigo ni con nadie más.</li>
+  </ul>
+
+  <h2>Cuánto tiempo guardamos cada dato</h2>
+  <div class="tabla">
+  <table>
+    <thead><tr><th>Dato</th><th>Cuánto se guarda</th></tr></thead>
+    <tbody>
+      <tr><td>Tu cuenta (el identificador de Google)</td><td>Mientras exista tu cuenta</td></tr>
+      <tr><td>Tu sesión iniciada</td><td>Hasta 30 días; se borra al cerrar sesión</td></tr>
+      <tr><td>Eventos que reportaste y tus votos</td><td>Mientras el evento está vigente y 30 días más</td></tr>
+      <tr><td>Confirmaciones de recarga</td><td>30 días</td></tr>
+      <tr><td>Velocidad y posición para detectar tráfico</td><td>Unos minutos, solo mientras se analizan</td></tr>
+      <tr><td>Tus rutas</td><td>No se guardan en el servidor</td></tr>
+      <tr><td>Texto de los mensajes de WhatsApp</td><td>Hasta analizarse, o 30 minutos como máximo</td></tr>
+      <tr><td>Registros técnicos del servidor (sin ubicaciones ni textos de mensajes)</td><td>14 días</td></tr>
+      <tr><td>Copias de seguridad de la base de datos</td><td>7 días</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Todos los días, una tarea automática borra lo que ya pasó su plazo. Lo que se borra desaparece también de las copias de seguridad a los 7 días.</p>
+
+  <h2>En tu teléfono</h2>
+  <p>La app guarda en tu teléfono tu sesión, los reportes que esperan conexión para enviarse, los últimos eventos que viste y los catálogos (tipos de evento, combustibles y surtidores). Todo eso se borra al cerrar sesión o se reemplaza cuando llega lo nuevo.</p>
+
+  <h2>Cómo protegemos los datos</h2>
+  <ul>
+    <li>Todo lo que viaja entre la app y el servidor va cifrado (HTTPS).</li>
+    <li>La base de datos no se puede alcanzar desde internet.</li>
+    <li>Las claves y credenciales del sistema viven solo en el servidor, nunca en el código.</li>
+    <li>No vendemos ni compartimos tus datos con nadie, aparte de lo que se explica arriba.</li>
+  </ul>
+
+  <h2>Lo que puedes hacer</h2>
+  <ul>
+    <li>Quitar el permiso de ubicación desde los ajustes del teléfono.</li>
+    <li>Cerrar sesión: tu sesión se borra del servidor en ese momento.</li>
+    <li>Pedirnos que borremos tu cuenta. Se borran tu cuenta, tus sesiones y todo lo que aportaste: eventos, votos y confirmaciones. Escríbenos a <a href="mailto:marceloquiroga120@gmail.com">marceloquiroga120@gmail.com</a> desde el correo de tu cuenta de Google.</li>
+  </ul>
+
+  <h2>Cambios en esta política</h2>
+  <p>Si cambiamos qué datos usamos o cuánto los guardamos, actualizaremos esta página y su fecha.</p>
+
+  <footer>
+    ChuroViaje · Proyecto de Taller de Sistemas de Información · Tarija, Bolivia.<br>
+    Contacto: <a href="mailto:marceloquiroga120@gmail.com">marceloquiroga120@gmail.com</a>
+  </footer>
+</main>
+</body>
+</html>

@@ -12,6 +12,7 @@ import 'package:app_flutter/services/ubicacion/servicio_ubicacion.dart';
 import 'package:app_flutter/views/map/map_screen.dart';
 
 import 'dobles/dobles_mapa.dart';
+import 'dobles/dobles_sesion.dart';
 
 void main() {
   late UbicacionFalsa ubicacion;
@@ -23,10 +24,14 @@ void main() {
     return MultiProvider(
       providers: createAppProviders(
         apiClient: ApiClient(
-          client: MockClient((_) async => http.Response('{}', 200)),
+          client: MockClient(sinEventos((_) async => http.Response('{}', 200))),
         ),
         ubicacion: ubicacion,
         constructorMapa: mapa.construir,
+        almacen: AlmacenFalso.conSesionVigente(),
+        google: GoogleFalso(),
+        cola: ColaFalsa(),
+        conectividad: ConectividadFalsa(),
       ),
       child: const MaterialApp(home: Scaffold(body: MapScreen())),
     );
@@ -71,7 +76,7 @@ void main() {
     expect(ubicacion.ajustesAbiertos, 1);
   });
 
-  testWidgets('Tocar el mapa devuelve las coordenadas del punto', (
+  testWidgets('Tocar el mapa elige el punto y abre su hoja (#191)', (
     tester,
   ) async {
     await tester.pumpWidget(app());
@@ -81,13 +86,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Punto elegido'), findsOneWidget);
-    expect(find.text('-21.541756, -64.725011'), findsOneWidget);
+    expect(find.byKey(const Key('hoja-lugar')), findsOneWidget);
     expect(
       mapa.ultimo!.puntoSeleccionado,
       const Coordenada(-21.541756, -64.725011),
     );
 
-    await tester.tap(find.byTooltip('Quitar el punto'));
+    await tester.tap(find.byTooltip('Quitar el lugar'));
     await tester.pumpAndSettle();
     expect(find.text('Punto elegido'), findsNothing);
   });

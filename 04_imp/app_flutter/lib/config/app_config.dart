@@ -29,13 +29,35 @@ class AppConfig {
 
   static bool get tieneTokenMapbox => mapboxToken.isNotEmpty;
 
-  static const bool _rutaDeEjemplo = bool.fromEnvironment(
-    'RUTA_DE_EJEMPLO',
-    defaultValue: true,
+  /// T-104 (#81): la política de privacidad, publicada en el dominio del proyecto. Es la misma para todos los
+  /// ambientes; se puede cambiar con `--dart-define=POLITICA_PRIVACIDAD_URL=...`.
+  static const String politicaPrivacidadUrl = String.fromEnvironment(
+    'POLITICA_PRIVACIDAD_URL',
+    defaultValue: 'https://churoviaje.orelqu.com/privacidad',
   );
 
-  /// Mientras la app no inicia sesión (HU-10), `POST /rutas` responde 401: la vista Cómo llegar usa una ruta de
-  /// ejemplo. Con `--dart-define=RUTA_DE_EJEMPLO=false` pide la ruta al backend. En producción, siempre al backend.
+  /// Client ID web del proyecto de Google Cloud: el token de identidad sale para él y es el que valida el backend
+  /// (`GOOGLE_CLIENT_ID`). Se pasa con `--dart-define=GOOGLE_SERVER_CLIENT_ID=...apps.googleusercontent.com`.
+  static const String googleServerClientId = String.fromEnvironment(
+    'GOOGLE_SERVER_CLIENT_ID',
+  );
+
+  /// Con `--dart-define=MAPA_TEXTURA=true`, en Android el mapa se dibuja como textura (Texture Layer Hybrid
+  /// Composition) en lugar de Hybrid Composition: las listas y hojas que se desplazan sobre el mapa (Surtidores,
+  /// Eventos) suelen ir más fluidas, a cambio de que el mapa copie cada cuadro. Es para comparar en el teléfono; sin
+  /// la opción, el mapa queda como siempre.
+  static const bool mapaEnTextura = bool.fromEnvironment(
+    'MAPA_TEXTURA',
+    defaultValue: false,
+  );
+
+  static const bool _rutaDeEjemplo = bool.fromEnvironment(
+    'RUTA_DE_EJEMPLO',
+    defaultValue: false,
+  );
+
+  /// Desde HU-10 la app inicia sesión y pide la ruta al backend. Con `--dart-define=RUTA_DE_EJEMPLO=true` la vista
+  /// Cómo llegar usa la ruta de ejemplo, para probar sin backend. En producción, siempre al backend.
   static bool get usarRutaDeEjemplo => _rutaDeEjemplo && !isProduction;
 
   static AppEnvironment get environment {

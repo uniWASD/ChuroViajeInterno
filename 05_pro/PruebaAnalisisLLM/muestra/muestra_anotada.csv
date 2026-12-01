@@ -1,0 +1,139 @@
+﻿id;fecha;texto;avisos_esperados;motivo_descarte;duda;revisado_por
+M001;2026-05-28T09:31:00-04:00;Gracias rey;;NO_RELEVANTE;;Franz
+M002;2026-05-29T14:59:00-04:00;En la vegas;;AMBIGUO;;Franz
+M003;2026-06-01T09:06:00-04:00;Buen dia alguien sabe que tal esta la gasolina en las vegas?;;PREGUNTA;;Franz
+M004;2026-06-01T14:37:00-04:00;Hay bloqueos..;;NO_RELEVANTE;;Franz
+M005;2026-06-01T19:56:00-04:00;Buenas noches alguien sabe dónde hay etanol?;;PREGUNTA;;Franz
+M006;2026-06-02T10:03:00-04:00;Que tal está las Vegas ?? Alguien cargo ?;;PREGUNTA;;Franz
+M007;2026-06-02T13:51:00-04:00;Buenas tardes, alguien sabe si ya están vendiendo etanol en la exterminal? u otro lugar;;PREGUNTA;;Franz
+M008;2026-06-03T13:03:00-04:00;alguien sabe dónde puedo conseguir bidón de 20litros???;;NO_RELEVANTE;;Franz
+M009;2026-06-05T13:17:00-04:00;Saben si hay etanol en el surtidor de la ex terminal o don Daniel?;;PREGUNTA;;Franz
+M010;2026-06-07T10:13:00-04:00;Don Daniel;;AMBIGUO;;Franz
+M011;2026-06-08T09:56:00-04:00;Alguien sabe donde hay gasolina etanol;;PREGUNTA;;Franz
+M012;2026-06-13T11:51:00-04:00;Aceptan qr pa pagar ..?;;NO_RELEVANTE;;Franz
+M013;2026-06-15T12:48:00-04:00;Las Vegas gasolina plus;Las Vegas|Gasolina Premium|DISPONIBLE;;Sin verbo: nombra surtidor y combustible;Franz
+M014;2026-06-16T09:04:00-04:00;Buen día alguien sabe donde hay gasolina clarita??;;PREGUNTA;;Franz
+M015;2026-06-16T18:29:00-04:00;No saben donde esta n vendiendo gasolina clarita...?;;PREGUNTA;;Franz
+M016;2026-06-16T18:31:00-04:00;En la agrupa gasolina clarita;Agrupa|Gasolina|DISPONIBLE;;;Franz
+M017;2026-06-17T12:53:00-04:00;Vegas;;AMBIGUO;;Franz
+M018;2026-06-18T08:56:00-04:00;Etanol en sointa;Sointa|Desconocido|DISPONIBLE;;Etanol no está en el catálogo: ¿Desconocido o Gasolina?;Franz
+M019;2026-06-18T08:59:00-04:00;N hay en el Portillo;El Portillo|Desconocido|AGOTADO;;;Franz
+M020;2026-06-19T08:02:00-04:00;muchas gracias por la información;;NO_RELEVANTE;;Franz
+M021;2026-06-20T11:38:00-04:00;Vegas;;AMBIGUO;;Franz
+M022;2026-06-20T17:57:00-04:00;Buenas tardes alguien sabe donde hay gasolina;;PREGUNTA;;Franz
+M023;2026-06-23T12:12:00-04:00;tacuarandi;;AMBIGUO;;Franz
+M024;2026-06-23T15:52:00-04:00;Surtidor Tarija que Gaslina llegk alguien cargo;;PREGUNTA;;Franz
+M025;2026-06-23T18:28:00-04:00;Ahorita saben si siguen cargando??? En las vegas;;PREGUNTA;;Franz
+M026;2026-06-24T18:29:00-04:00;Buenas noches alguien me podría  decir donde venden gasolina en bidón en que surtidor;;PREGUNTA;;Franz
+M027;2026-06-25T10:47:00-04:00;De la buena en presidente Arce pero hay fila larga;;AMBIGUO;«de la buena»: ¿qué combustible es?;Franz
+M028;2026-06-25T11:13:00-04:00;En morros blancos lado de la cárcel;;SIN_SURTIDOR;"«morros blancos» solo no es alias; ¿YPFB Parada Chaco?";Franz
+M029;2026-06-26T12:34:00-04:00;Decían en el surtidor del portillo;;AMBIGUO;;Franz
+M030;2026-06-27T10:33:00-04:00;surtidor de san Gerónimo gasolina especial;Panamericano|Gasolina|DISPONIBLE;;Sin verbo;Franz
+M031;2026-06-28T15:28:00-04:00;agrupa pero de la plus;Agrupa|Gasolina Premium|DISPONIBLE;;Sin verbo;Franz
+M032;2026-07-02T12:55:00-04:00;Alguien sabe donde hay gaso especial;;PREGUNTA;;Franz
+M033;2026-07-03T17:20:00-04:00;Ex terminal etanol;Ex Terminal|Desconocido|DISPONIBLE;;"Etanol; sin verbo";Franz
+M034;2026-07-09T12:36:00-04:00;Quién sabe si en el surtidor Las Vegas, si hay gasolina clarita;;PREGUNTA;;Franz
+M035;2026-07-10T11:41:00-04:00;Buenas alguien sabe si hay especial en moto mendez;;PREGUNTA;;Franz
+M036;2026-07-11T16:50:00-04:00;En san geronimo cargué especial sin fila hace 45 minutos;;AMBIGUO;;Franz
+M037;2026-07-12T12:02:00-04:00;Moto mendez;;AMBIGUO;;Franz
+M038;2026-07-12T13:04:00-04:00;A las 11:30 cargue en la entrada de san Gerónimo;;AMBIGUO;«cargué» como prueba de que hay;Franz
+M039;2026-07-13T07:01:00-04:00;Alguien sabe donde hay gasolina limpia?;;PREGUNTA;;Franz
+M040;2026-07-13T11:23:00-04:00;San Gerónimo;;AMBIGUO;;Franz
+M041;2026-07-13T14:11:00-04:00;No saben si hay gasolina en san Geronimo todavía;;PREGUNTA;;Franz
+M042;2026-07-14T13:32:00-04:00;San geronimo;;AMBIGUO;;Franz
+M043;2026-07-16T12:29:00-04:00;"Gasolina especial 
+Surtidor las Américas del campesino 
+Acabo de cargar ahi";Campesino|Gasolina|DISPONIBLE;;;Franz
+M044;2026-07-17T13:19:00-04:00;Hay Etanol donde don Daniel;Don Daniel|Desconocido|DISPONIBLE;;Etanol;Franz
+M045;2026-07-21T09:15:00-04:00;En qué gasolinería;;PREGUNTA;;Franz
+M046;2026-07-21T18:15:00-04:00;Abre este enlace para unirte a mi grupo de WhatsApp: [enlace de invitacion oculto];;NO_RELEVANTE;;Franz
+M047;2026-07-22T10:42:00-04:00;Ya no hay etanol en la ex terminal;Ex Terminal|Desconocido|AGOTADO;;Etanol;Franz
+M048;2026-07-23T11:22:00-04:00;"Buenas! Etanol saben si hay en la Ex terminal?
+
+O otro surtidor que tenga?";;PREGUNTA;;Franz
+M049;2026-07-25T08:54:00-04:00;Buen día , surtidor tacuarandi gasolina especial;Tacuarandi|Gasolina|DISPONIBLE;;Sin verbo;Franz
+M050;2026-07-25T10:49:00-04:00;Agrupa;;AMBIGUO;;Franz
+M051;2026-07-27T14:43:00-04:00;San Jorge y Panamericano no hay especial solo PLUS;"San Jorge|Gasolina|AGOTADO; San Jorge|Gasolina Premium|DISPONIBLE; Panamericano|Gasolina|AGOTADO; Panamericano|Gasolina Premium|DISPONIBLE";;;Franz
+M052;2026-07-29T09:37:00-04:00;"Donde Don Daniel habrá la especial pero la cisterna llega al medio día
+Acabo de pasar";;AMBIGUO;Habla de lo que llegará al mediodía;Franz
+M053;2026-07-30T11:07:00-04:00;En sointa?;;PREGUNTA;;Franz
+M054;2026-07-30T12:01:00-04:00;Sointa;;AMBIGUO;;Franz
+M055;2026-08-02T13:56:00-04:00;Sigue aviendo gadolina por el campesino alguirn save porfa;;PREGUNTA;;Franz
+M056;2026-08-03T09:59:00-04:00;Dónde hay gasolina clarita por favor;;PREGUNTA;;Franz
+M057;2026-08-03T13:58:00-04:00;Sointa;;AMBIGUO;;Franz
+M058;2026-08-05T20:29:00-04:00;En el surtudor don daniel hay gasolina plus pero aun hay etanol resien estoy por cargar etanol y no hay fila;"Don Daniel|Gasolina Premium|DISPONIBLE; Don Daniel|Desconocido|DISPONIBLE";;Etanol como segundo combustible;Franz
+M059;2026-08-11T10:29:00-04:00;En don daniel;;AMBIGUO;;Franz
+M060;2026-08-11T13:15:00-04:00;En el tarija habia clarita;;AMBIGUO;«había»: ¿sigue valiendo?;Franz
+M061;2026-08-11T18:02:00-04:00;Buenas tardes alguien saven si todavia hay gasolina en el surtidor don daniel;;PREGUNTA;;Franz
+M062;2026-08-12T08:02:00-04:00;"Las vegas
+Sointa
+Tacuarandi
+San jorge
+Portillo
+
+Están todos con conos no están atendiendo todavia";;AMBIGUO;«no están atendiendo todavía»: ¿agotado?;Franz
+M063;2026-08-12T10:54:00-04:00;Buenas disculpe saben dónde ay gasolina y no ah mucha fila?;;PREGUNTA;;Franz
+M064;2026-08-12T17:26:00-04:00;En el portillo pero está larga la fila;;AMBIGUO;Solo dice que hay fila larga;Franz
+M065;2026-08-13T11:55:00-04:00;Surtidor terminal hay gasolina etanol, los trabajadores indica q ya está terminado, hasta las 2 a 3 posiblemente alcance... Los q están cerca alcanzan todavía;;AMBIGUO;"«surtidor terminal» no es un alias del catálogo; etanol";Franz
+M066;2026-08-13T20:36:00-04:00;Y confirmo que no es la amarilla oscura qué se venía vendiendo, esta más clara pero aún siguen vendiendo como la us;;SIN_SURTIDOR;;Franz
+M067;2026-08-14T08:23:00-04:00;Buenos dias donde ay gasolina limpia;;PREGUNTA;;Franz
+M068;2026-08-14T10:02:00-04:00;Disculpen la pregunta en el  capesino  hay gasolina  especial;;PREGUNTA;;Franz
+M069;2026-08-14T10:15:00-04:00;Buenos días, disculpe alguien sabe si llego gasolina especial en el surtidor del molle o Moto Méndez del Rancho?;;PREGUNTA;;Franz
+M070;2026-08-14T10:18:00-04:00;Buenos días alguien sabe si en los surtidores ypfb arce.tacuarandi.o del san Jorge hay gasolina especial gracias;;PREGUNTA;;Franz
+M071;2026-08-14T17:17:00-04:00;Don Daniel;;AMBIGUO;;Franz
+M072;2026-08-14T17:51:00-04:00;En el portillo san Jorge tacuarandi igual hay sin fila;"El Portillo|Desconocido|DISPONIBLE; San Jorge|Desconocido|DISPONIBLE; Tacuarandi|Desconocido|DISPONIBLE";;;Franz
+M073;2026-08-15T17:29:00-04:00;Si, tiene la especial hay poca fila, también está vendiendo Diésel;;SIN_SURTIDOR;;Franz
+M074;2026-08-16T07:24:00-04:00;Ok gracias;;NO_RELEVANTE;;Franz
+M075;2026-08-17T14:25:00-04:00;Surtidor don Daniel ya están dando la plus;Don Daniel|Gasolina Premium|DISPONIBLE;;;Franz
+M076;2026-08-18T08:01:00-04:00;Iscayachi parrce;;NO_RELEVANTE;;Franz
+M077;2026-08-18T10:46:00-04:00;Buen día se puede a las 1 en el surtidor de San Gerónimo;;AMBIGUO;;Franz
+M078;2026-08-18T12:07:00-04:00;etanol alguin sabe dnd hay;;PREGUNTA;;Franz
+M079;2026-08-19T11:42:00-04:00;Cuál ypfb del campesino o de la carcel???;;PREGUNTA;;Franz
+M080;2026-08-19T14:06:00-04:00;Welta?;;NO_RELEVANTE;;Franz
+M081;2026-08-20T17:17:00-04:00;Hace rato había en el surtidor del campesino;;AMBIGUO;«hace rato había»;Franz
+M082;2026-08-21T13:09:00-04:00;En tacuarandi...  O está larga la fila... Acabo de cargar ahí... Incluso con bidón;Tacuarandi|Desconocido|DISPONIBLE;;;Franz
+M083;2026-08-21T13:57:00-04:00;Disculpen alguien sabe dónde están cargando gasolina en bidón;;PREGUNTA;;Franz
+M084;2026-08-21T16:55:00-04:00;Por si les sirve Tacuarandi es especial pero hay fila de 3 cuadras;Tacuarandi|Gasolina|DISPONIBLE;;;Franz
+M085;2026-08-21T20:43:00-04:00;Tacuarandi;;AMBIGUO;;Franz
+M086;2026-08-24T21:34:00-04:00;Don daniel;;AMBIGUO;;Franz
+M087;2026-08-25T10:01:00-04:00;Puta madre porque no botan a ese número;;NO_RELEVANTE;;Franz
+M088;2026-08-25T11:26:00-04:00;Saben si hay gasolina en Don daniel;;PREGUNTA;;Franz
+M089;2026-08-25T21:26:00-04:00;Buenas noches disculpe no saben si Cargan en bidón en el surtidor tarija;;PREGUNTA;;Franz
+M090;2026-08-26T14:50:00-04:00;Alguien sabe si sigue habiendo dnd don daniel??;;PREGUNTA;;Franz
+M091;2026-08-27T10:49:00-04:00;Se los agradeceré mucho;;NO_RELEVANTE;;Franz
+M092;2026-08-28T11:33:00-04:00;"Buenos días alguien cargó la gasolina plus especial? 
+Acabo de consultar en el surtidor de las vegas y me dijeron que ahora solo les llegaría esa gasolina que mezclaron la plus y la especial y así llegaría apartir de ahora, y en sus boletas ya sale con ese nombre plus especial";;PREGUNTA;;Franz
+M093;2026-08-28T16:31:00-04:00;En san Gerónimo ???;;PREGUNTA;;Franz
+M094;2026-08-29T15:28:00-04:00;En el surtidor Tarija acaban de descargar Gasolina Especial;Surtidor Tarija|Gasolina|DISPONIBLE;;;Franz
+M095;2026-08-29T16:25:00-04:00;Eso es en la domingo savio;;AMBIGUO;;Franz
+M096;2026-08-30T21:58:00-04:00;Surtidor tarija la especial;Surtidor Tarija|Gasolina|DISPONIBLE;;Sin verbo;Franz
+M097;2026-09-01T10:27:00-04:00;En tacuarandi nose cual hay pero esta muy clarita;Tacuarandi|Gasolina|DISPONIBLE;;«no sé cuál hay pero está muy clarita»;Franz
+M098;2026-09-01T19:50:00-04:00;En el moto Mendez del rancho;;AMBIGUO;;Franz
+M099;2026-09-02T19:40:00-04:00;Siguen cargando en agrupa pasen el dato por favor;;PREGUNTA;;Franz
+M100;2026-09-02T20:19:00-04:00;Sigue habiendo gasolina especial en agrupa;Agrupa|Gasolina|DISPONIBLE;;Sin signo de pregunta: se lee como afirmación;Franz
+M101;2026-09-03T08:43:00-04:00;Tacuarandi me dijo la chica que toda la semana iva a tener la especial ayer cargue yo de ai;;AMBIGUO;«me dijo la chica… ayer cargué»: ¿aviso de Tacuarandi?;Franz
+M102;2026-09-03T12:31:00-04:00;Alguien sabe si en las vegas están vendiendo gasolina?;;PREGUNTA;;Franz
+M103;2026-09-03T17:07:00-04:00;Pasando el coliseo Universitario hay la especial+;Panamericano|Gasolina|DISPONIBLE;;«especial+»: ¿Premium?;Franz
+M104;2026-09-03T21:55:00-04:00;Pasen el dato;;NO_RELEVANTE;;Franz
+M105;2026-09-03T22:35:00-04:00;Ypfb morros blancos creo q hay;;AMBIGUO;;Franz
+M106;2026-09-04T15:51:00-04:00;Confirmen por faa;;NO_RELEVANTE;;Franz
+M107;2026-09-04T20:15:00-04:00;Ya descargaron en Tacuarandi gasolina especial a hrs 18;;AMBIGUO;;Franz
+M108;2026-09-05T10:42:00-04:00;Esperando el mensaje.… Esto puede demorar un poco.;;NO_RELEVANTE;;Franz
+M109;2026-09-05T11:20:00-04:00;Tacuarandi;;AMBIGUO;;Franz
+M110;2026-09-05T14:33:00-04:00;En que surtidor hay gasolina especial?;;PREGUNTA;;Franz
+M111;2026-09-06T15:33:00-04:00;Alguien sabe si hay etanol  en el surtidor  sointa;;PREGUNTA;;Franz
+M112;2026-09-07T06:43:00-04:00;Buen dia alguien sabe donde estan vendiendo gasolina especial porfavor;;PREGUNTA;;Franz
+M113;2026-09-07T10:50:00-04:00;"Dónde están vendiendo gasolina con hetanol?
+Quien sabe porque yo solo cargo en el surtidor moto Mendez con hetanol pero en la cuidad alguien sabe?";;PREGUNTA;;Franz
+M114;2026-09-09T10:40:00-04:00;Gasolina especial en el campesino;Campesino|Gasolina|DISPONIBLE;;Sin verbo;Franz
+M115;2026-09-10T11:16:00-04:00;Bueno muchas gracias;;NO_RELEVANTE;;Franz
+M116;2026-09-11T06:12:00-04:00;Alguien sabe dónde hay gasolina especial;;PREGUNTA;;Franz
+M117;2026-09-11T06:54:00-04:00;Portillo;;AMBIGUO;;Franz
+M118;2026-09-11T11:36:00-04:00;Buenos días, en dónde pillo gasolina especial?;;PREGUNTA;;Franz
+M119;2026-09-11T11:52:00-04:00;Se acabó la gasolina especial en Sointa;Sointa|Gasolina|AGOTADO;;;Franz
+M120;2026-09-11T18:15:00-04:00;Buenas noches alguien sabe donde hay especial?;;PREGUNTA;;Franz
+M121;2026-09-12T16:39:00-04:00;Buenas tardes, alguien sabe si están vendiendo gasolina especial, so into San Jorge o más abajo;;PREGUNTA;;Franz
+M122;2026-09-12T18:22:00-04:00;Buenas tardes en agrupa me dijo tendrán Etanol hasta mañana;;AMBIGUO;«me dijo… tendrán etanol hasta mañana»: ¿aviso de Agrupa?;Franz
+M123;2026-09-15T15:21:00-04:00;Ni un alma vayan aprovechen;;NO_RELEVANTE;;Franz
+M124;2026-09-15T00:18:00-04:00;YPFB parada chaco;;AMBIGUO;;Franz
+M125;2026-09-19T15:57:00-04:00;Buenas tardes alguien supiera si siguen teniendo gasolina agrupa o don Daniel por favor?;;PREGUNTA;;Franz

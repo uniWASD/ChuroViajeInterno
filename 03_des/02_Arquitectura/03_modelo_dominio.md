@@ -26,7 +26,7 @@ Casi todo termina en dos objetos: lo que reportan los conductores y la telemetr�
 | TipoEvento | El catálogo de lo que se puede reportar | Nombre, color en el mapa, vigencia en minutos, si es reportable | Define cuánto dura un evento de ese tipo y si un conductor puede reportarlo | Backend |
 | EventoVial | Un hecho en la vía que afecta a quien conduce | Tipo, ubicación, momento en que ocurrió, momento de registro, reportante, origen (Conductor o Telemetría), nivel si es congestión, estado, votos «real» y «falso», marca de simulado | Sabe si sigue vigente, rechaza duplicados del mismo conductor y cambia de estado según los votos | Backend |
 | Voto | La opinión de un conductor sobre un evento | Conductor, evento, valor (real o falso), fecha | Un solo voto por conductor y evento | Backend |
-| Ubicación | Un punto del mapa | Latitud, longitud, cómo se obtuvo (GPS o ajuste manual) | Debe caer dentro de la mancha urbana de Tarija | Backend y motor core |
+| Ubicación | Un punto del mapa | Latitud, longitud, cómo se obtuvo (GPS o elegido en el mapa) | Debe caer dentro de la mancha urbana de Tarija. En un reporte, un punto elegido en el mapa debe estar a 1 km o menos de la posición del conductor ([RN-01.5](04_reglas/CU-01_ReportarEventoVial.md), [P-39](08_decisiones_parametros.md)) | Backend y motor core |
 
 Un `EventoVial` pasa por cuatro estados:
 
@@ -55,7 +55,7 @@ La congestión no es un objeto aparte. Cuando el motor core la detecta por telem
 | --- | --- | --- | --- | --- |
 | Surtidor | Una estación de servicio del catálogo | Nombre, alias con los que la gente lo nombra, ubicación, identificador de ANH si lo tiene | Solo los surtidores del catálogo pueden recibir un estado. Cada identificador de ANH pertenece a un solo surtidor | Backend |
 | TipoCombustible | El catálogo de combustibles | Gasolina, Diesel, Gasolina Premium, Diesel ULS y Desconocido | Todo dato de un surtidor lleva uno de estos tipos. Desconocido solo puede venir de WhatsApp | Backend |
-| EstadoCombustible | Lo último que se sabe de un combustible en un surtidor | Surtidor, tipo, disponibilidad (disponible o agotado), fila aproximada si se conoce, origen (WhatsApp, Conductores o ANH), fecha del dato. Si el origen es ANH, además los litros, el estado de ANH (alto, medio o bajo) y el momento en que el backend lo leyó | Para cada surtidor y tipo vale el dato más reciente de los tres orígenes. Pasada su vigencia se muestra como «sin información reciente». Los litros de ANH nunca son negativos y el estado de ANH no cambia la disponibilidad | Backend |
+| EstadoCombustible | Lo último que se sabe de un combustible en un surtidor | Surtidor, tipo, disponibilidad (disponible o agotado), fila aproximada si se conoce, origen (WhatsApp, Conductores o ANH), fecha del dato. Si el origen es ANH, además los litros, el estado de ANH (alto, medio o bajo) y el momento en que el backend lo leyó; su fecha es desde cuándo ANH dice lo mismo | Para cada surtidor y tipo vale el dato más reciente de los tres orígenes. Pasada su vigencia se muestra como «sin información reciente». Los litros de ANH nunca son negativos y el estado de ANH no cambia la disponibilidad | Backend |
 | ConfirmaciónRecarga | El aviso de un conductor que acaba de recargar | Conductor, surtidor, tipo de combustible, fecha | Marca ese combustible como disponible con origen Conductores. No se repite en poco tiempo | Backend |
 
 ## Fuentes automáticas de combustible

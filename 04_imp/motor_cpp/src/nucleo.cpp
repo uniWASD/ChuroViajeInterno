@@ -1,12 +1,13 @@
 #include "nucleo.hpp"
 
-#include <array>
+#include <algorithm>
 #include <cmath>
 #include <optional>
 #include <vector>
 #include <exception>
 #include <utility>
 
+#include "revision.hpp"
 #include "tiempo.hpp"
 
 #include <nlohmann/json.hpp>
@@ -17,17 +18,11 @@ namespace {
 // Se usa ordered_json para que las respuestas salgan con "id" y "ok" primero, como en el contrato.
 using json = nlohmann::ordered_json;
 
-constexpr std::array<std::string_view, 2> kOperacionesPendientes = {"revisar_ruta", "analizar_telemetria"};
 constexpr std::string_view kConsultarEstado = "consultar_estado";
 constexpr std::string_view kCalcularRuta = "calcular_ruta";
+constexpr std::string_view kRevisarRuta = "revisar_ruta";
 constexpr std::string_view kActualizarTrafico = "actualizar_trafico";
-
-bool es_pendiente(std::string_view operacion) {
-  for (auto pendiente : kOperacionesPendientes) {
-    if (pendiente == operacion) return true;
-  }
-  return false;
-}
+constexpr std::string_view kAnalizarTelemetria = "analizar_telemetria";
 
 std::string_view recortar(std::string_view texto) {
   constexpr std::string_view blancos = " \t\r\n\f\v";
@@ -68,6 +63,20 @@ const char* texto_estado(EstadoRuta estado) {
   return "SIN_RUTA";
 }
 
+// Los campos de una ruta encontrada: distancia, tiempo, trazado y tramos con su calle (05_contratos.md).
+void agregar_ruta(json& r, const RedVial& red, const Ruta& ruta) {
+  json trazado = json::array();
+  for (const Punto& p : ruta.trazado) trazado.push_back({redondear(p.lat), redondear(p.lon)});
+  json tramos = json::array();
+  for (const std::size_t t : ruta.tramos) {
+    tramos.push_back({{"id", red.tramos()[t].id}, {"calle", red.tramos()[t].nombre}});
+  }
+  r["distancia_m"] = static_cast<long long>(std::llround(ruta.distancia_m));
+  r["tiempo_s"] = static_cast<long long>(std::llround(ruta.tiempo_s));
+  r["trazado"] = std::move(trazado);
+  r["tramos"] = std::move(tramos);
+}
+
 // calcular_ruta: origen y destino obligatorios, paradas opcionales (RN-03.2). «Sin ruta» y «punto inválido»
 // son respuestas correctas, con "ok":true (RN-03.12).
 Respuesta responder_ruta(const json& id, const json& peticion, const RedVial* red, TablaEventos& eventos,
@@ -102,17 +111,96 @@ Respuesta responder_ruta(const json& id, const json& peticion, const RedVial* re
 
   const Ruta ruta = calcular_ruta(*red, *origen, *destino, paradas, &eventos.trafico(ahora), algoritmo);
   json r = {{"id", id}, {"ok", true}, {"estado", texto_estado(ruta.estado)}};
-  if (ruta.estado == EstadoRuta::encontrada) {
-    json trazado = json::array();
-    for (const Punto& p : ruta.trazado) trazado.push_back({redondear(p.lat), redondear(p.lon)});
-    json tramos = json::array();
-    for (const std::size_t t : ruta.tramos) {
-      tramos.push_back({{"id", red->tramos()[t].id}, {"calle", red->tramos()[t].nombre}});
+  if (ruta.estado == EstadoRuta::encontrada) agregar_ruta(r, *red, ruta);
+  return respuesta_ok(std::move(r));
+}
+
+const char* texto_revision(EstadoRevision estado) {
+  switch (estado) {
+    case EstadoRevision::sin_alternativa: return "SIN_ALTERNATIVA";
+    case EstadoRevision::alternativa: return "ALTERNATIVA";
+    case EstadoRevision::ruta_desactualizada: return "RUTA_DESACTUALIZADA";
+    case EstadoRevision::sin_cambios: break;
+  }
+  return "SIN_CAMBIOS";
+}
+
+// Un id de evento llega como texto o como entero; se guarda como texto, igual que en actualizar_trafico.
+std::optional<std::string> leer_id_evento(const json& valor) {
+  if (valor.is_string()) return valor.get<std::string>();
+  if (valor.is_number_integer()) return valor.dump();
+  return std::nullopt;
+}
+
+// revisar_ruta (#76): posición, tramos que faltan y destino obligatorios; paradas y eventos ya avisados,
+// opcionales. Las cuatro respuestas son correctas, con "ok":true.
+Respuesta responder_revision(const json& id, const json& peticion, const RedVial* red, TablaEventos& eventos,
+                             std::int64_t ahora, Algoritmo algoritmo) {
+  PeticionRevision revision;
+  const auto it_posicion = peticion.find("posicion");
+  const auto it_destino = peticion.find("destino");
+  const auto posicion = it_posicion != peticion.end() ? leer_punto(*it_posicion) : std::nullopt;
+  const auto destino = it_destino != peticion.end() ? leer_punto(*it_destino) : std::nullopt;
+  if (!posicion || !destino) {
+    return respuesta_error(id, codigo_error::peticion_invalida,
+                           "\"posicion\" y \"destino\" son obligatorios y van como [latitud, longitud].");
+  }
+  revision.posicion = *posicion;
+  revision.destino = *destino;
+
+  const auto it_tramos = peticion.find("tramos");
+  if (it_tramos == peticion.end() || !it_tramos->is_array()) {
+    return respuesta_error(id, codigo_error::peticion_invalida,
+                           "\"tramos\" es obligatorio: la lista de ids de los tramos que faltan.");
+  }
+  for (const json& t : *it_tramos) {
+    if (!t.is_string()) {
+      return respuesta_error(id, codigo_error::peticion_invalida, "Cada tramo va como el texto de su id.");
     }
-    r["distancia_m"] = static_cast<long long>(std::llround(ruta.distancia_m));
-    r["tiempo_s"] = static_cast<long long>(std::llround(ruta.tiempo_s));
-    r["trazado"] = std::move(trazado);
-    r["tramos"] = std::move(tramos);
+    revision.tramos.push_back(t.get<std::string>());
+  }
+
+  const auto it_paradas = peticion.find("paradas");
+  if (it_paradas != peticion.end() && !it_paradas->is_null()) {
+    if (!it_paradas->is_array()) {
+      return respuesta_error(id, codigo_error::peticion_invalida, "\"paradas\" debe ser una lista de puntos.");
+    }
+    for (const json& p : *it_paradas) {
+      const auto parada = leer_punto(p);
+      if (!parada) {
+        return respuesta_error(id, codigo_error::peticion_invalida, "Cada parada va como [latitud, longitud].");
+      }
+      revision.paradas.push_back(*parada);
+    }
+  }
+
+  const auto it_avisados = peticion.find("eventos_avisados");
+  if (it_avisados != peticion.end() && !it_avisados->is_null()) {
+    if (!it_avisados->is_array()) {
+      return respuesta_error(id, codigo_error::peticion_invalida,
+                             "\"eventos_avisados\" debe ser una lista de ids de eventos.");
+    }
+    for (const json& e : *it_avisados) {
+      const auto evento = leer_id_evento(e);
+      if (!evento) {
+        return respuesta_error(id, codigo_error::peticion_invalida, "Cada evento avisado va como texto o entero.");
+      }
+      revision.avisados.push_back(*evento);
+    }
+  }
+  if (!red) {
+    return respuesta_error(id, codigo_error::red_no_cargada, "El núcleo no tiene la red vial cargada.");
+  }
+
+  const Revision resultado = revisar_ruta(*red, eventos, ahora, revision, algoritmo);
+  json r = {{"id", id}, {"ok", true}, {"estado", texto_revision(resultado.estado)}};
+  if (!resultado.evento.empty()) r["evento"] = resultado.evento;
+  if (resultado.estado == EstadoRevision::alternativa) {
+    r["costo"] = static_cast<long long>(std::llround(resultado.alternativa.costo));
+    if (std::isfinite(resultado.costo_actual)) {
+      r["costo_actual"] = static_cast<long long>(std::llround(resultado.costo_actual));
+    }
+    agregar_ruta(r, *red, resultado.alternativa);
   }
   return respuesta_ok(std::move(r));
 }
@@ -199,12 +287,107 @@ Respuesta responder_trafico(const json& id, const json& peticion, const RedVial*
   return respuesta_ok({{"id", id}, {"ok", true}, {"tramos", ids_de_tramos(*red, eventos.registrar(aviso, ahora))}});
 }
 
+const char* texto_nivel(NivelTrafico nivel) {
+  return nivel == NivelTrafico::muy_congestionado ? "MUY_CONGESTIONADO" : "CONGESTIONADO";
+}
+
+// analizar_telemetria (#73): lecturas agrupadas por recorrido, con la marca de simulado y sin datos del conductor.
+// Responde las congestiones que se cumplen: tramo, punto, nivel, si salen de recorridos simulados (RN-04.10) y el
+// trazado del tramo, para dibujarla a lo largo de la calle (RN-04.25).
+Respuesta responder_telemetria(const json& id, const json& peticion, const RedVial* red,
+                               AnalizadorTelemetria& telemetria, std::int64_t ahora) {
+  struct Grupo {
+    std::string recorrido;
+    bool simulado = false;
+    std::vector<LecturaTelemetria> lecturas;
+  };
+  const auto it_recorridos = peticion.find("recorridos");
+  if (it_recorridos == peticion.end() || !it_recorridos->is_array()) {
+    return respuesta_error(id, codigo_error::peticion_invalida,
+                           "\"recorridos\" es obligatorio: una lista de {recorrido, simulado, lecturas}.");
+  }
+  std::vector<Grupo> grupos;
+  for (const json& g : *it_recorridos) {
+    const auto it_rec = g.is_object() ? g.find("recorrido") : g.end();
+    if (!g.is_object() || it_rec == g.end() || !it_rec->is_string() || it_rec->get_ref<const std::string&>().empty()) {
+      return respuesta_error(id, codigo_error::peticion_invalida,
+                             "Cada recorrido lleva \"recorrido\": su identificador temporal, como texto.");
+    }
+    Grupo grupo;
+    grupo.recorrido = it_rec->get<std::string>();
+    const auto it_sim = g.find("simulado");
+    if (it_sim != g.end() && !it_sim->is_null()) {
+      if (!it_sim->is_boolean()) {
+        return respuesta_error(id, codigo_error::peticion_invalida, "\"simulado\" debe ser true o false.");
+      }
+      grupo.simulado = it_sim->get<bool>();
+    }
+    const auto it_lecturas = g.find("lecturas");
+    if (it_lecturas == g.end() || !it_lecturas->is_array()) {
+      return respuesta_error(id, codigo_error::peticion_invalida, "Cada recorrido lleva \"lecturas\": una lista.");
+    }
+    for (const json& l : *it_lecturas) {
+      const auto it_pos = l.is_object() ? l.find("posicion") : l.end();
+      const auto posicion = it_pos != l.end() ? leer_punto(*it_pos) : std::nullopt;
+      const auto it_prec = l.is_object() ? l.find("precision_m") : l.end();
+      const auto it_mom = l.is_object() ? l.find("momento") : l.end();
+      const auto momento = (it_mom != l.end() && it_mom->is_string())
+                               ? segundos_desde_iso(it_mom->get<std::string>())
+                               : std::nullopt;
+      if (!posicion || it_prec == l.end() || !it_prec->is_number() || !momento) {
+        return respuesta_error(id, codigo_error::peticion_invalida,
+                               "Cada lectura lleva \"posicion\" [latitud, longitud], \"precision_m\" (número) y "
+                               "\"momento\" (ISO 8601 con zona horaria).");
+      }
+      grupo.lecturas.push_back({*posicion, it_prec->get<double>(), *momento});
+    }
+    grupos.push_back(std::move(grupo));
+  }
+  if (!red) return respuesta_error(id, codigo_error::red_no_cargada, "El núcleo no tiene la red vial cargada.");
+
+  // Una congestión por tramo y por marca de simulado: si varios recorridos la confirman, vale la más grave.
+  std::vector<CongestionDetectada> congestiones;
+  std::size_t validas = 0, descartadas = 0;
+  for (Grupo& grupo : grupos) {
+    const ResultadoTelemetria r = telemetria.analizar(grupo.recorrido, grupo.simulado, std::move(grupo.lecturas), ahora);
+    validas += r.validas;
+    descartadas += r.descartadas;
+    for (const CongestionDetectada& c : r.congestiones) {
+      auto ya = std::find_if(congestiones.begin(), congestiones.end(), [&](const CongestionDetectada& x) {
+        return x.tramo == c.tramo && x.simulado == c.simulado;
+      });
+      if (ya == congestiones.end()) {
+        congestiones.push_back(c);
+      } else if (c.nivel > ya->nivel) {
+        *ya = c;
+      }
+    }
+  }
+  json lista = json::array();
+  for (const CongestionDetectada& c : congestiones) {
+    const Tramo& tramo = red->tramos()[c.tramo];
+    json trazado = json::array();
+    for (const Punto& p : tramo.geometria) trazado.push_back({redondear(p.lat), redondear(p.lon)});
+    lista.push_back({{"tramo", tramo.id},
+                     {"punto", {redondear(c.punto.lat), redondear(c.punto.lon)}},
+                     {"nivel", texto_nivel(c.nivel)},
+                     {"simulado", c.simulado},
+                     {"trazado", std::move(trazado)}});
+  }
+  return respuesta_ok({{"id", id},
+                       {"ok", true},
+                       {"congestiones", std::move(lista)},
+                       {"lecturas_validas", validas},
+                       {"lecturas_descartadas", descartadas}});
+}
+
 }  // namespace
 
 Nucleo::Nucleo(EstadoRed estado) : estado_(std::move(estado)), reloj_(ahora_en_segundos) {}
 
 Nucleo::Nucleo(std::shared_ptr<const RedVial> red, Algoritmo algoritmo)
-    : red_(std::move(red)), algoritmo_(algoritmo), eventos_(red_.get()), reloj_(ahora_en_segundos) {
+    : red_(std::move(red)), algoritmo_(algoritmo), eventos_(red_.get()), telemetria_(red_.get()),
+      reloj_(ahora_en_segundos) {
   if (red_) {
     estado_.cargada = true;
     estado_.fecha_extracto = red_->fecha_extracto();
@@ -256,12 +439,14 @@ std::optional<Respuesta> Nucleo::atender(std::string_view linea) noexcept {
     if (operacion == kCalcularRuta) {
       return responder_ruta(id, peticion, red_.get(), eventos_, reloj_(), algoritmo_);
     }
+    if (operacion == kRevisarRuta) {
+      return responder_revision(id, peticion, red_.get(), eventos_, reloj_(), algoritmo_);
+    }
     if (operacion == kActualizarTrafico) {
       return responder_trafico(id, peticion, red_.get(), eventos_, reloj_());
     }
-    if (es_pendiente(operacion)) {
-      return respuesta_error(id, codigo_error::no_implementada,
-                             "La operación \"" + operacion + "\" todavía no está implementada.");
+    if (operacion == kAnalizarTelemetria) {
+      return responder_telemetria(id, peticion, red_.get(), telemetria_, reloj_());
     }
     return respuesta_error(id, codigo_error::operacion_desconocida,
                            "La operación \"" + operacion + "\" no existe en el contrato.");

@@ -40,6 +40,13 @@ dependencies:
   http: ^1.6.0
   mapbox_maps_flutter: ^3.34.1
   geolocator: ^13.0.4
+  google_sign_in: ^7.2.0
+  flutter_secure_storage: ^11.2.0
+  sqflite: ^2.4.5
+  path: ^1.9.1
+  connectivity_plus: ^7.3.2
+  url_launcher: ^6.3.3
+  flutter_tts: ^4.2.5
 
 dev_dependencies:
   flutter_test:
@@ -51,6 +58,8 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  fake_async: ^1.3.3
+  sqflite_common_ffi: ^2.4.5
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -66,6 +75,17 @@ flutter:
   assets:
     # Respuesta de ejemplo de POST /rutas: copia de 04_imp/datos/ruta_ejemplo_post_rutas.json (T-120).
     - assets/datos/ruta_ejemplo_post_rutas.json
+
+  # #172: la tipografía del diseño (Figma «ChuroViaje – Borrador de pantallas»). Open Sans, licencia OFL
+  # (assets/fonts/OFL.txt).
+  fonts:
+    - family: Open Sans
+      fonts:
+        - asset: assets/fonts/OpenSans-Regular.ttf
+        - asset: assets/fonts/OpenSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/OpenSans-Bold.ttf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:

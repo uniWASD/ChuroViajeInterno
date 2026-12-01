@@ -24,14 +24,14 @@ Hay cuatro contratos: el de la app con el backend, el del backend con el motor c
 | Cerrar sesión | `POST /sesion/cerrar` | Token de renovación | Nada; el token de renovación deja de valer | CU-08 |
 | Sesión de prueba | `POST /sesion/prueba` | Credenciales de prueba e identificador de la prueba de carga | JWT de un conductor simulado | CU-07 |
 | Leer catálogos | `GET /catalogos` | Nada | Tipos de evento con color, vigencia y si son reportables; tipos de combustible; tiempos del reporte | CU-01, CU-02 |
-| Reportar evento | `POST /eventos` | Tipo, ubicación, hora de confirmación y minutos elegidos | Evento aceptado, o motivo del rechazo | CU-01 |
+| Reportar evento | `POST /eventos` | Tipo, ubicación, hora de confirmación, minutos elegidos y, si el punto lo eligió el conductor, su posición | Evento aceptado, o motivo del rechazo | CU-01 |
 | Consultar eventos | `GET /eventos` | Marca de la última consulta, opcional | Eventos vigentes o solo los cambios, y la marca nueva | CU-02 |
 | Votar un evento | `POST /eventos/{id}/votos` | Real o falso | Estado del evento tras el voto | CU-02 |
 | Calcular ruta | `POST /rutas` | Origen, destino y paradas | Trazado, distancia y tiempo, con el identificador y el nombre de la calle de cada tramo; o «sin ruta» o «punto inválido» | CU-03 |
 | Revisar ruta activa | `POST /rutas/revision` | Posición actual, tramos que faltan, destino, paradas que faltan y eventos ya avisados | Sin cambios; sin alternativa; o ruta alternativa. Las dos últimas traen el evento que las provocó. Si la red vial cambió, «ruta desactualizada» | CU-04 |
 | Enviar telemetría | `POST /telemetria` | Grupo de lecturas: posición, precisión y momento | Recibido | CU-04 |
 | Consultar surtidores | `GET /surtidores` | Ubicación actual | Surtidores por cercanía, con estado por tipo, fila, origen (WhatsApp, Conductores o ANH) y fecha. Si el origen es ANH, también los litros, el estado de ANH y el momento en que el backend lo leyó | CU-05 |
-| Confirmar recarga | `POST /surtidores/{id}/confirmaciones` | Tipo de combustible y ubicación actual | Confirmación aceptada, o motivo del rechazo | CU-05 |
+| Confirmar recarga | `POST /surtidores/{id}/confirmaciones` | Tipo de combustible y ubicación donde la app detectó la parada | Confirmación aceptada, o motivo del rechazo | CU-05 |
 
 La app nunca envía el momento en que ocurrió un evento ya calculado: manda la hora de confirmación y los minutos elegidos, y el `EventoVial` hace la resta ([RN-01.4](04_reglas/CU-01_ReportarEventoVial.md)).
 
@@ -58,6 +58,27 @@ Son las únicas rutas de la app que no piden JWT. Todas reciben y devuelven JSON
 | `ACCESO_DENEGADO` | 403 | El JWT es válido pero no alcanza para esa ruta; por ejemplo, un conductor en `/monitoreo/*` |
 | `PETICION_INVALIDA` | 400 | Falta el campo del cuerpo o no cumple el formato |
 
+### Sesión de prueba (`POST /sesion/prueba`)
+
+La usa solo el simulador para cada usuario fantasma ([CU-07](04_reglas/CU-07_EjecutarSimuladorTrafico.md), [D-48](08_decisiones_parametros.md)). No pide JWT ni pasa por Google:
+
+```json
+{"credencial":"…","pruebaId":"carga-2026-11-22-a","usuario":7}
+```
+
+Responde 200 con `{"jwt":"…","expiraEn":"…"}`, igual que `POST /sesion/renovar`. No hay token de renovación: cuando el JWT vence, el simulador pide otra sesión de prueba.
+
+- `credencial` es la credencial de prueba del ambiente (`SIMULACION_CREDENCIAL`). `pruebaId` identifica la prueba de carga: letras, números, punto, guion y guion bajo, hasta 64. `usuario` es el número del usuario fantasma, de 1 a 200 ([P-18](08_decisiones_parametros.md)). El mismo `pruebaId` y `usuario` es siempre el mismo conductor simulado ([RN-07.4](04_reglas/CU-07_EjecutarSimuladorTrafico.md)).
+- El JWT lleva el `pruebaId`, y con él el backend anota cada petición en el registro de esa prueba de carga ([RN-07.11](04_reglas/CU-07_EjecutarSimuladorTrafico.md)).
+- Códigos de rechazo: 403 `ACCESO_DENEGADO` si el ambiente no tiene habilitadas las credenciales de prueba, siempre en `prod` ([RN-07.5](04_reglas/CU-07_EjecutarSimuladorTrafico.md)); 401 `CREDENCIAL_PRUEBA_INVALIDA` si la credencial no es la del ambiente; 400 `PETICION_INVALIDA` si falta un campo o no cumple el formato.
+
+### Borrado de datos simulados (`POST /simulacion/borrar`)
+
+Es el comando de mantenimiento que borra lo que dejó el simulador ([RN-07.8](04_reglas/CU-07_EjecutarSimuladorTrafico.md)). Recibe `{"credencial":"…"}`, la misma credencial de prueba, y responde 200 con cuántas filas simuladas borró: `{"votos":12,"eventos":30,"conductores":10}`.
+
+- Borra las filas con la marca de simulado de `voto`, `evento_vial` y `conductor`, en una sola transacción, y ninguna otra. Los eventos simulados que estaban en el mapa dejan de pesar en las rutas ([RN-02.15](04_reglas/CU-02_VisualizarEventosViales.md)).
+- Los rechazos son los mismos de la sesión de prueba: 403 donde no está habilitada y 401 con otra credencial.
+
 ### Catálogos (`GET /catalogos`)
 
 La app no lleva listas propias: todo lo que muestra en los selectores sale de esta respuesta ([D-06](08_decisiones_parametros.md)). Los tipos de evento y de combustible salen de la base de datos; los tiempos del reporte y los valores de la fila son fijos del backend. El orden de cada lista es estable y es el que debe mostrar la app. Los valores del ejemplo son los del catálogo inicial (migraciones de la base de datos), recortado a dos elementos por lista.
@@ -79,7 +100,8 @@ La app no lleva listas propias: todo lo que muestra en los selectores sale de es
   "valoresFila": [
     {"codigo": "SIN_FILA", "nombre": "Sin fila"},
     {"codigo": "CORTA", "nombre": "Corta"}
-  ]
+  ],
+  "radioReporteMetros": 1000
 }
 ```
 
@@ -87,6 +109,7 @@ La app no lleva listas propias: todo lo que muestra en los selectores sale de es
 - `seleccionable` es falso para «Desconocido»: lo usa el sistema cuando un mensaje no dice el combustible y el conductor no puede elegirlo ([RN-05.9](04_reglas/CU-05_ConsultarDisponibilidadCombustible.md)).
 - `tiemposReporte` ofrece 0, 5, 10 y 30 minutos; el marcado con `porDefecto` es el que se usa si el conductor no elige ([D-09](08_decisiones_parametros.md)).
 - `valoresFila` son los mismos de [P-15](08_decisiones_parametros.md). La app los trata como una lista cerrada.
+- `radioReporteMetros` es hasta dónde puede reportar un conductor desde su posición ([RN-01.5](04_reglas/CU-01_ReportarEventoVial.md), [P-39](08_decisiones_parametros.md)). La app lo usa para avisar antes de enviar; un catálogo guardado sin este dato no se revisa en la app y decide el backend (#191).
 - La ruta pide JWT, como el resto de la API de la app.
 
 ### Rutas (`POST /rutas`)
@@ -113,6 +136,158 @@ Si hay ruta, responde 200 con:
 - Sin origen o sin destino, o con más de 10 paradas, responde 400 con `PETICION_INVALIDA`. Si el motor no responde a tiempo, se está reiniciando o está apagado, responde 503 con `MOTOR_NO_DISPONIBLE` y la app puede reintentar ([RN-03.15](04_reglas/CU-03_CalcularRutaOptima.md)).
 - La ruta pide JWT y el servidor no la guarda ([RN-03.1](04_reglas/CU-03_CalcularRutaOptima.md), [D-05](08_decisiones_parametros.md)).
 
+### Revisión de la ruta activa (`POST /rutas/revision`)
+
+Mientras la ruta está Activa, la app manda lo que le falta ([D-12](08_decisiones_parametros.md)):
+
+```json
+{
+  "posicion": {"latitud": -21.5355, "longitud": -64.7296},
+  "tramos": ["osm:5001:1:ida", "osm:5002:1:ida", "osm:5003:1:ida"],
+  "destino": {"latitud": -21.5290, "longitud": -64.7220},
+  "paradas": [],
+  "eventosAvisados": [150]
+}
+```
+
+Responde siempre 200, con uno de cuatro estados:
+
+```json
+{"estado": "SIN_CAMBIOS"}
+{"estado": "SIN_ALTERNATIVA", "eventoId": 154}
+{"estado": "ALTERNATIVA", "eventoId": 153, "costo": 1700, "costoActual": 3244, "distanciaM": 1700, "tiempoS": 306,
+ "trazado": [{"latitud": -21.5355, "longitud": -64.7296}, {"latitud": -21.533, "longitud": -64.731}],
+ "tramos": [{"id": "osm:6001:1:ida", "calle": "Av. Circunvalación"}]}
+{"estado": "RUTA_DESACTUALIZADA"}
+```
+
+- `tramos` son los `id` de los tramos que faltan, en el orden en que llegaron en la ruta. `paradas` (las que faltan) y `eventosAvisados` (los `id` de los eventos que ya provocaron un aviso en esta ruta) son opcionales ([RN-04.19](04_reglas/CU-04_RecalcularRuta.md)).
+- `SIN_ALTERNATIVA` y `ALTERNATIVA` traen el `eventoId` que las provocó, el mismo `id` de `GET /eventos`; la app lo agrega a sus avisados para no volver a avisar ([RN-04.16](04_reglas/CU-04_RecalcularRuta.md), [RN-04.19](04_reglas/CU-04_RecalcularRuta.md)).
+- `ALTERNATIVA` trae los mismos campos que una ruta de `POST /rutas`, más `costo` y `costoActual`: el de la alternativa y el de seguir, en metros ponderados por el tráfico. Si un bloqueo corta lo que falta, no viene `costoActual`. La alternativa parte de la posición actual y pasa por las paradas que faltan ([RN-04.15](04_reglas/CU-04_RecalcularRuta.md)).
+- `RUTA_DESACTUALIZADA` quiere decir que algún tramo ya no existe porque se recargó la red vial: la app pide la ruta de nuevo con `POST /rutas`, desde su posición y con el mismo destino y las paradas que faltan.
+- Sin `posicion`, `tramos` o `destino` responde 400 con `PETICION_INVALIDA`. Si el motor no responde a tiempo, se está reiniciando o está apagado, 503 con `MOTOR_NO_DISPONIBLE`: la app sigue con su ruta y vuelve a intentar en el siguiente ciclo. Pide JWT y el servidor no guarda nada ([D-05](08_decisiones_parametros.md)).
+
+### Reporte de evento (`POST /eventos`)
+
+```json
+{"tipo":"CONTROL_POLICIAL","ubicacion":{"latitud":-21.5275,"longitud":-64.7296},"horaConfirmacion":"2026-11-01T08:00:00-04:00","minutosElegidos":5,"posicionConductor":{"latitud":-21.5355,"longitud":-64.7296}}
+```
+
+Si lo acepta, responde 201 con el evento creado:
+
+```json
+{"id":153,"tipo":"CONTROL_POLICIAL","ubicacion":{"latitud":-21.5355,"longitud":-64.7296},"momentoOcurrencia":"2026-11-01T07:55:00-04:00","estado":"ACTIVO","confirmado":false,"origen":"CONDUCTOR"}
+```
+
+- `minutosElegidos` es opcional y vale 0, 5, 10 o 30; sin él, el evento ocurrió hace 5 minutos. El backend resta los minutos a la hora de confirmación y nunca deja el evento en el futuro ([RN-01.4](04_reglas/CU-01_ReportarEventoVial.md)).
+- `posicionConductor` es opcional (#191). La app la manda cuando el conductor eligió el punto en el mapa: el punto debe estar a 1 km o menos de ella ([RN-01.5](04_reglas/CU-01_ReportarEventoVial.md), [P-39](08_decisiones_parametros.md)). Sin ella (el GPS no respondió, o el simulador) el punto se acepta como antes. La posición solo sirve para esta revisión: no se guarda.
+- Esta respuesta y cualquier consulta posterior nunca dicen quién reportó el evento ([RN-01.12](04_reglas/CU-01_ReportarEventoVial.md)). Los eventos de congestión traen además `nivel`.
+- Rechazos: 400 `PETICION_INVALIDA` si falta el tipo, la ubicación o la hora, o si los minutos no son una de las opciones; 422 `TIPO_NO_REPORTABLE` para la congestión o un tipo que no existe, `UBICACION_FUERA_COBERTURA` fuera de Tarija, `UBICACION_LEJANA` si el punto está a más de 1 km de `posicionConductor` y `EVENTO_VENCIDO` si ya pasó la vigencia de su tipo; 409 `REPORTE_DUPLICADO` (mismo conductor y tipo, a menos de 100 m y dentro de 10 minutos); 429 `LIMITE_DE_REPORTES` (más de 5 en 10 minutos) ([RN-01.2](04_reglas/CU-01_ReportarEventoVial.md) a [RN-01.9](04_reglas/CU-01_ReportarEventoVial.md)).
+
+### Consulta de eventos (`GET /eventos`)
+
+La primera consulta va sin parámetros y trae todos los eventos vigentes. Las siguientes mandan la marca que recibió la anterior, `GET /eventos?desde=2026-11-01T11:59:58Z`, y traen solo los cambios:
+
+```json
+{"marca":"2026-11-01T12:00:03Z","completa":false,"eventos":[{"id":153,"tipo":"CONTROL_POLICIAL","ubicacion":{"latitud":-21.5355,"longitud":-64.7296},"momentoOcurrencia":"2026-11-01T07:55:00-04:00","estado":"CONFIRMADO","confirmado":true,"origen":"CONDUCTOR"}],"quitados":[150]}
+```
+
+- `completa` es verdadero cuando la respuesta trae todos los vigentes (la consulta sin marca); entonces `quitados` va vacío.
+- Con marca, `eventos` trae los nuevos y los que cambiaron (por ejemplo, los que se confirmaron) y `quitados` los identificadores de los que dejaron de mostrarse por vencidos o retirados. La app reemplaza los que ya tenía con el mismo `id` y borra los quitados ([RN-02.6](04_reglas/CU-02_VisualizarEventosViales.md)).
+- La vigencia se calcula en cada consulta: un evento que venció hace segundos ya llega entre los quitados, aunque la tarea periódica todavía no lo haya marcado ([RN-02.4](04_reglas/CU-02_VisualizarEventosViales.md)).
+- La marca queda 2 segundos antes de la consulta, para no perder un evento que se estaba guardando en ese momento; por eso algún cambio puede llegar dos veces. Una marca que no es una fecha responde 400 `PETICION_INVALIDA`.
+- Un evento de conductores trae `votosReal` y `votosFalso`: cuántos conductores votaron cada cosa, sin decir quiénes ([D-46](08_decisiones_parametros.md), [RN-02.17](04_reglas/CU-02_VisualizarEventosViales.md)). La congestión de la telemetría no los trae porque no se vota.
+- Una congestión de la telemetría trae además `nivel` y, si se detectó desde la V9, `trazado`: los puntos del tramo, en el sentido del tramo, con el mismo formato que el trazado de `POST /rutas` ([RN-04.25](04_reglas/CU-04_RecalcularRuta.md)). La app la dibuja como una línea; sin `trazado`, como un punto. Por ejemplo: `{"id":171,"tipo":"CONGESTION","ubicacion":{"latitud":-21.54,"longitud":-64.7354},…,"origen":"TELEMETRIA","nivel":"MUY_CONGESTIONADO","trazado":[{"latitud":-21.54,"longitud":-64.74},{"latitud":-21.54,"longitud":-64.73}]}`.
+
+### Telemetría (`POST /telemetria`)
+
+Mientras navega, la app manda sus lecturas en grupos ([D-07](08_decisiones_parametros.md)):
+
+```json
+{"lecturas":[
+  {"ubicacion":{"latitud":-21.5400,"longitud":-64.7380},"precisionM":8,"momento":"2026-11-14T10:00:00-04:00"},
+  {"ubicacion":{"latitud":-21.5400,"longitud":-64.73794},"precisionM":6.5,"momento":"2026-11-14T10:00:03-04:00"}]}
+```
+
+Responde 202 sin esperar al motor:
+
+```json
+{"estado":"RECIBIDO","lecturas":2}
+```
+
+- Un grupo trae de 1 a 100 lecturas, cada una con `ubicacion`, `precisionM` (en metros, no negativa) y `momento`. Si falta algo, 400 `PETICION_INVALIDA`. Pide JWT de un conductor que sigue existiendo; si no, 401 ([RN-04.4](04_reglas/CU-04_RecalcularRuta.md)).
+- El backend no guarda las lecturas ([RN-04.12](04_reglas/CU-04_RecalcularRuta.md)). Se las pasa al motor con `analizar_telemetria` en un hilo aparte, con un identificador de recorrido en lugar del conductor: un HMAC del conductor con una clave que vive solo en memoria y cambia cada día, así el motor reconoce el mismo recorrido aunque se renueve el JWT, pero no sabe de quién es. Si el motor no está, ese grupo se pierde y la app no se entera: la telemetría no se repite.
+- Cuando el motor informa una congestión, el backend crea un evento Congestión con origen Telemetría, el nivel, el tramo y su trazado, sin reportante ([RN-04.10](04_reglas/CU-04_RecalcularRuta.md)). Si ese tramo ya tiene una congestión vigente, no crea otra: mueve su momento y su nivel ([RN-04.11](04_reglas/CU-04_RecalcularRuta.md)). En los dos casos se lo avisa al motor con `actualizar_trafico` y la congestión aparece en `GET /eventos` como cualquier evento.
+
+### Votos (`POST /eventos/{id}/votos`)
+
+```json
+{"valor":"real"}
+```
+
+Responde 201 con el estado del evento después del voto y cuántos votos lleva ([D-46](08_decisiones_parametros.md)), sin datos de quién votó:
+
+```json
+{"eventoId":153,"estado":"CONFIRMADO","confirmado":true,"votosReal":3,"votosFalso":1}
+```
+
+- `valor` es `real` o `falso`, sin importar mayúsculas. Con 3 votos `falso`, un evento Activo pasa a Retirado; con 3 `real`, pasa a Confirmado y ya no se retira por votos ([RN-02.13](04_reglas/CU-02_VisualizarEventosViales.md), [RN-02.14](04_reglas/CU-02_VisualizarEventosViales.md)).
+- Rechazos: 400 `PETICION_INVALIDA` si el voto falta o no es `real` ni `falso`; 404 `EVENTO_NO_ENCONTRADO`; 409 `VOTO_REPETIDO` si el conductor ya votó ese evento; 422 `VOTO_NO_PERMITIDO` para la congestión que detecta el sistema ([D-20](08_decisiones_parametros.md)), `EVENTO_NO_VIGENTE` si ya está retirado o vencido y `VOTO_PROPIO` si lo reportó el mismo conductor ([RN-02.10](04_reglas/CU-02_VisualizarEventosViales.md) a [RN-02.12](04_reglas/CU-02_VisualizarEventosViales.md)).
+
+### Surtidores (`GET /surtidores`)
+
+La app manda su ubicación actual: `GET /surtidores?latitud=-21.5355&longitud=-64.7296`. Responde los surtidores del catálogo, del más cercano al más lejano ([RN-05.2](04_reglas/CU-05_ConsultarDisponibilidadCombustible.md)):
+
+```json
+{"surtidores":[
+  {"id":7,"nombre":"Ex Terminal","ubicacion":{"latitud":-21.54194,"longitud":-64.72413},"distanciaM":913,
+   "informacionReciente":true,
+   "combustibles":[
+     {"tipo":"DIESEL","nombre":"Diesel","disponible":true,"origen":"ANH","fecha":"2026-11-14T08:00:00-04:00",
+      "litros":1250.5,"estadoAnh":"ALTO","consultadoEn":"2026-11-14T16:30:00-04:00"},
+     {"tipo":"GASOLINA","nombre":"Gasolina","disponible":true,"origen":"CONDUCTORES","fecha":"2026-11-14T10:30:00-04:00"}]},
+  {"id":2,"nombre":"Don Daniel","ubicacion":{"latitud":-21.5133312,"longitud":-64.7382423},"distanciaM":2623,
+   "informacionReciente":false,"combustibles":[]}]}
+```
+
+- La distancia se mide en PostGIS, en metros. Hay un dato por tipo de combustible: el vigente más reciente de WhatsApp, Conductores o ANH ([RN-05.3](04_reglas/CU-05_ConsultarDisponibilidadCombustible.md)). Con la misma fecha gana ANH, después WhatsApp y al final Conductores, porque una confirmación se ve solo si es más reciente que las otras dos fuentes ([RN-05.15](04_reglas/CU-05_ConsultarDisponibilidadCombustible.md)).
+- Un dato vale 6 horas: desde su `fecha` en WhatsApp y Conductores, y desde `consultadoEn` en ANH ([RN-05.5](04_reglas/CU-05_ConsultarDisponibilidadCombustible.md), [RN-09.17](04_reglas/CU-09_ConsultarEstadoANH.md)). Un surtidor sin datos vigentes trae `informacionReciente` falso y la lista vacía: la app muestra «sin información reciente».
+- `fila` sale solo si se conoce. `litros`, `estadoAnh` y `consultadoEn` salen solo en los datos de ANH ([RN-05.4](04_reglas/CU-05_ConsultarDisponibilidadCombustible.md)). Un dato de WhatsApp sin tipo sale como `DESCONOCIDO` ([RN-05.6](04_reglas/CU-05_ConsultarDisponibilidadCombustible.md)). Nunca sale quién aportó el dato ([RN-05.7](04_reglas/CU-05_ConsultarDisponibilidadCombustible.md)).
+- Pide JWT de conductor. Sin `latitud` o `longitud`, o con valores fuera de rango, responde 400 `PETICION_INVALIDA`.
+
+### Confirmación de recarga (`POST /surtidores/{id}/confirmaciones`)
+
+Cuando el conductor responde que sí recargó y elige el tipo ([RN-05.8](04_reglas/CU-05_ConsultarDisponibilidadCombustible.md) a [RN-05.10](04_reglas/CU-05_ConsultarDisponibilidadCombustible.md)), la app manda el tipo y la ubicación donde detectó la parada, aunque el conductor ya haya arrancado:
+
+```json
+{"tipo":"DIESEL","ubicacion":{"latitud":-21.52347,"longitud":-64.72477}}
+```
+
+Responde 201 con el dato que quedó, sin nada del conductor ([RN-05.7](04_reglas/CU-05_ConsultarDisponibilidadCombustible.md)):
+
+```json
+{"surtidorId":1,"tipo":"DIESEL","disponible":true,"origen":"CONDUCTORES","fecha":"2026-11-22T17:00:00-04:00"}
+```
+
+- `tipo` es `GASOLINA`, `DIESEL`, `GASOLINA_PREMIUM` o `DIESEL_ULS` ([RN-05.9](04_reglas/CU-05_ConsultarDisponibilidadCombustible.md)). La confirmación deja ese combustible disponible, con origen Conductores y la fecha en que el backend la aceptó; nunca marca agotado ([RN-05.11](04_reglas/CU-05_ConsultarDisponibilidadCombustible.md), [RN-05.12](04_reglas/CU-05_ConsultarDisponibilidadCombustible.md)). Se ve en `GET /surtidores` solo si es más reciente que el dato de WhatsApp y de ANH ([RN-05.15](04_reglas/CU-05_ConsultarDisponibilidadCombustible.md)).
+- La ubicación se usa solo para medir la distancia en PostGIS y no se guarda.
+- Rechazos: 400 `PETICION_INVALIDA` si falta el tipo o la ubicación, o si el tipo no existe; 401 sin JWT; 403 `ACCESO_DENEGADO` para un usuario fantasma ([D-48](08_decisiones_parametros.md)); 404 `SURTIDOR_NO_ENCONTRADO`; 409 `CONFIRMACION_REPETIDA` si el mismo conductor confirmó el mismo surtidor y tipo en los últimos 60 minutos ([RN-05.14](04_reglas/CU-05_ConsultarDisponibilidadCombustible.md), [P-14](08_decisiones_parametros.md)); 422 `TIPO_NO_PERMITIDO` con `DESCONOCIDO` y 422 `LEJOS_DEL_SURTIDOR` si la parada está a 50 m o más del surtidor ([RN-05.13](04_reglas/CU-05_ConsultarDisponibilidadCombustible.md), [P-09](08_decisiones_parametros.md)). La app trata el 409 como «ya está registrada» y no vuelve a preguntar por ese surtidor en ese lapso.
+
+### Búsqueda de destinos (`GET /lugares`)
+
+La app manda lo que escribió el conductor y, si la tiene, su posición: `GET /lugares?texto=san%20juan&latitud=-21.5355&longitud=-64.7296` ([D-47](08_decisiones_parametros.md)). Responde hasta 10 lugares ([RN-03.19, RN-03.20](04_reglas/CU-03_CalcularRutaOptima.md)):
+
+```json
+{"lugares":[
+  {"nombre":"Capilla San Juan de Dios","categoria":"RELIGION","ubicacion":{"latitud":-21.538,"longitud":-64.733},"distanciaM":446},
+  {"nombre":"Calle San Juan","categoria":"CALLE","ubicacion":{"latitud":-21.544,"longitud":-64.728},"distanciaM":1041}]}
+```
+
+- `categoria` es una de `CALLE`, `PLAZA`, `PARQUE`, `SALUD`, `EDUCACION`, `MERCADO`, `GOBIERNO`, `TRANSPORTE`, `TURISMO`, `HOTEL`, `BANCO`, `COMIDA`, `DEPORTE`, `RELIGION`, `COMERCIO` o `SURTIDOR`. Los surtidores salen del catálogo (V2); lo demás, de la tabla `lugar` (V10).
+- Una calle es un punto sobre ella, cerca de su centro. Dos calles con el mismo nombre en lugares distintos de la ciudad salen por separado.
+- `distanciaM` sale solo si vino la posición. Si no encuentra nada, responde 200 con `lugares` vacía.
+- Pide JWT de conductor. Con menos de 2 letras o números, con más de 100 caracteres, sin `texto`, con solo una de `latitud` y `longitud` o con valores fuera de rango, responde 400 `PETICION_INVALIDA`.
+
 ## Backend con el motor core
 
 El backend nunca habla directo con el programa en C++. Llama a métodos del wrapper `MotorDeRutas`, que es Java y vive dentro del backend, y el wrapper traduce cada llamada a un mensaje para el núcleo C++ ([D-15](08_decisiones_parametros.md)). Los nombres de métodos y mensajes son una propuesta, igual que las rutas de la API.
@@ -124,7 +299,7 @@ El backend nunca habla directo con el programa en C++. Llama a métodos del wrap
 | Calcular ruta | `calcularRuta` | `calcular_ruta` | Origen, destino y paradas | Ruta con tramos, distancia y tiempo; «sin ruta» o «punto inválido» | [RN-03.4](04_reglas/CU-03_CalcularRutaOptima.md) a [RN-03.14](04_reglas/CU-03_CalcularRutaOptima.md) |
 | Revisar ruta | `revisarRuta` | `revisar_ruta` | Posición, tramos que faltan, destino, paradas que faltan y eventos ya avisados | Sin cambios; sin alternativa; o ruta alternativa con su costo. Las dos últimas traen el evento que las provocó. Si los tramos ya no existen, «ruta desactualizada» | [RN-04.14](04_reglas/CU-04_RecalcularRuta.md) a [RN-04.16](04_reglas/CU-04_RecalcularRuta.md) |
 | Actualizar tráfico | `actualizarTrafico` | `actualizar_trafico` | Evento que nace, cambia su vencimiento, se retira o vence: identificador, tipo, nivel si es congestión, ubicación y vencimiento | Tramos afectados; los dos sentidos de la calle salvo en la congestión ([D-18](08_decisiones_parametros.md)) | [RN-03.9](04_reglas/CU-03_CalcularRutaOptima.md), [D-14](08_decisiones_parametros.md) |
-| Analizar telemetría | `analizarTelemetria` | `analizar_telemetria` | Lecturas con un identificador temporal de recorrido y la marca de simulado, sin datos del conductor | Congestiones detectadas: tramo, punto, nivel y si salen de recorridos simulados | [RN-04.5](04_reglas/CU-04_RecalcularRuta.md) a [RN-04.10](04_reglas/CU-04_RecalcularRuta.md) |
+| Analizar telemetría | `analizarTelemetria` | `analizar_telemetria` | Lecturas con un identificador temporal de recorrido y la marca de simulado, sin datos del conductor | Congestiones detectadas: tramo, punto, nivel, si salen de recorridos simulados y el trazado del tramo | [RN-04.5](04_reglas/CU-04_RecalcularRuta.md) a [RN-04.10](04_reglas/CU-04_RecalcularRuta.md), [RN-04.22](04_reglas/CU-04_RecalcularRuta.md) a [RN-04.25](04_reglas/CU-04_RecalcularRuta.md) |
 | Consultar estado | `consultarEstado` | `consultar_estado` | Nada | Si la red vial está cargada, la fecha del extracto y cuántos nodos y tramos tiene | [D-08](08_decisiones_parametros.md) |
 
 ### Cómo viajan los mensajes por el pipe
@@ -155,6 +330,36 @@ Un aviso de tráfico y su respuesta:
 - `tipo` es el código del catálogo: `ACCIDENTE`, `CONTROL_POLICIAL`, `BLOQUEO`, `OTRO` o `CONGESTION`. Una congestión lleva además `nivel` (`CONGESTIONADO` o `MUY_CONGESTIONADO`) y `tramo`, el id que informó `analizar_telemetria`, para que afecte solo ese sentido ([D-18](08_decisiones_parametros.md)); sin `tramo`, se toma el tramo más cercano a la ubicación, en un solo sentido.
 - `vence` va en ISO 8601 con zona horaria. Un evento cuyo vencimiento ya pasó deja de contar aunque el aviso `vence` no haya llegado.
 - La respuesta trae los tramos que el evento afecta, o los que afectaba si se quitó. Un evento a más de 100 m de una calle, o que ya venció, no afecta ninguno ([RN-03.9](04_reglas/CU-03_CalcularRutaOptima.md)).
+
+### Revisar la ruta activa (`revisar_ruta`)
+
+```json
+{"id":21,"operacion":"revisar_ruta","posicion":[-21.5355,-64.7296],"tramos":["osm:5001:1:ida","osm:5002:1:ida"],"destino":[-21.5300,-64.7260],"paradas":[],"eventos_avisados":["150"]}
+{"id":21,"ok":true,"estado":"ALTERNATIVA","evento":"153","costo":1700,"costo_actual":3244,"distancia_m":1700,"tiempo_s":306,"trazado":[[-21.5355,-64.7296],[-21.5330,-64.7310],[-21.5300,-64.7260]],"tramos":[{"id":"osm:6001:1:ida","calle":"Av. Circunvalación"},{"id":"osm:6002:1:ida","calle":"Calle La Cuesta"}]}
+```
+
+- `posicion` y `destino` son `[latitud, longitud]`; `tramos` son los `id` de los tramos que faltan, en orden, tal como llegaron en la ruta ([D-12](08_decisiones_parametros.md)). `paradas` (las que faltan) y `eventos_avisados` (ids de los eventos que ya provocaron un aviso en esta ruta) pueden faltar o venir vacíos.
+- `estado` es una de cuatro respuestas correctas, todas con `"ok":true`:
+  - `SIN_CAMBIOS`: ningún evento vigente que no esté entre los avisados cae sobre lo que falta ([RN-04.14](04_reglas/CU-04_RecalcularRuta.md), [RN-04.19](04_reglas/CU-04_RecalcularRuta.md)).
+  - `SIN_ALTERNATIVA`: hay un evento, pero ningún camino desde la posición actual cuesta menos que seguir ([RN-04.16](04_reglas/CU-04_RecalcularRuta.md)). Trae `evento`.
+  - `ALTERNATIVA`: hay un camino que cuesta menos. Trae `evento`, `costo` (el de la alternativa) y `costo_actual` (el de seguir), en metros ponderados por el tráfico, y los mismos campos que una ruta de `calcular_ruta`. Si un bloqueo corta lo que falta, seguir no es posible y no viene `costo_actual`.
+  - `RUTA_DESACTUALIZADA`: algún `id` de `tramos` ya no existe porque se recargó la red vial; la app pide la ruta de nuevo.
+- Cuenta cualquier evento vigente, de cualquier tipo y origen, que afecte a un tramo que falta. Si hay varios nuevos, se toma el primero en el orden de la ruta.
+- La alternativa sale de la intersección más cercana a la posición y pasa por las paradas que faltan, en orden ([RN-04.15](04_reglas/CU-04_RecalcularRuta.md)). El costo de seguir se mide desde esa misma intersección.
+
+### Analizar la telemetría (`analizar_telemetria`)
+
+```json
+{"id":32,"operacion":"analizar_telemetria","recorridos":[{"recorrido":"3f9a1c","simulado":false,"lecturas":[{"posicion":[-21.5400,-64.7354],"precision_m":8,"momento":"2026-11-14T10:02:03-04:00"}]}]}
+{"id":32,"ok":true,"congestiones":[{"tramo":"osm:7101:2:ida","punto":[-21.5400,-64.7354],"nivel":"MUY_CONGESTIONADO","simulado":false,"trazado":[[-21.5400,-64.7380],[-21.5400,-64.7340]]}],"lecturas_validas":1,"lecturas_descartadas":0}
+```
+
+- `recorridos` agrupa las lecturas por `recorrido`, el identificador temporal que arma el backend; nunca viaja nada del conductor ([RN-04.12](04_reglas/CU-04_RecalcularRuta.md)). `simulado` puede faltar y vale `false`.
+- Cada lectura trae `posicion` `[latitud, longitud]`, `precision_m` y `momento` en ISO 8601 con zona horaria. Una lectura mal formada hace que toda la petición responda `PETICION_INVALIDA`; una lectura imprecisa, repetida o imposible no es un error y solo se cuenta en `lecturas_descartadas` ([RN-04.6](04_reglas/CU-04_RecalcularRuta.md)).
+- `congestiones` trae, por cada tramo donde un recorrido lleva 2 minutos seguidos lento, el `tramo`, un `punto`, el `nivel` (`CONGESTIONADO` o `MUY_CONGESTIONADO`), si salió de recorridos simulados y el `trazado` del tramo, `[[latitud, longitud], …]` en el sentido del tramo ([RN-04.9](04_reglas/CU-04_RecalcularRuta.md), [RN-04.10](04_reglas/CU-04_RecalcularRuta.md), [RN-04.20](04_reglas/CU-04_RecalcularRuta.md), [RN-04.25](04_reglas/CU-04_RecalcularRuta.md)). Son exactamente esos cinco campos: ninguno identifica al recorrido. Mientras siga lento, el núcleo la vuelve a informar en cada mensaje. La lista vacía es la respuesta normal.
+- Solo cuenta un recorrido que venía manejando, que avanzó durante la racha y que sigue avanzando ([RN-04.22](04_reglas/CU-04_RecalcularRuta.md), [RN-04.23](04_reglas/CU-04_RecalcularRuta.md), [RN-04.26](04_reglas/CU-04_RecalcularRuta.md)). La racha sigue en la cuadra siguiente de la misma calle; al cumplir los 2 minutos se informan todas sus cuadras: la de ahora con el punto de la última lectura y las anteriores, una sola vez, con el punto en la mitad de su trazado ([RN-04.24](04_reglas/CU-04_RecalcularRuta.md)).
+- El backend crea o extiende con eso el `EventoVial` de congestión y lo avisa con `actualizar_trafico`, con el mismo `tramo` y el `nivel`, para que afecte solo ese sentido ([D-18](08_decisiones_parametros.md)).
+- El núcleo guarda de cada recorrido solo la última lectura, desde cuándo maneja y la racha lenta en curso, y lo olvida a los 5 minutos sin lecturas nuevas ([P-25](08_decisiones_parametros.md)).
 
 ### Arranque, demoras y caídas
 
@@ -260,7 +465,7 @@ El servicio toma del backend el catálogo que entrega al LLM. Así hay una sola 
 
 ### Catálogo (`GET /monitoreo/surtidores`)
 
-La lista de combustibles trae los cuatro del catálogo. «Desconocido» no va en la lista: es un valor fijo de [RN-06.8](04_reglas/CU-06_MonitorearSurtidoresWhatsApp.md). Los valores de `filas` son los de [P-15](08_decisiones_parametros.md). Los alias de este ejemplo son inventados.
+La lista de combustibles trae los cuatro del catálogo. «Desconocido» no va en la lista: es un valor fijo de [RN-06.8](04_reglas/CU-06_MonitorearSurtidoresWhatsApp.md). Los valores de `filas` son los de [P-15](08_decisiones_parametros.md). Los alias de este ejemplo son inventados. Los alias reales llegan como los guarda el catálogo: en minúsculas, sin tildes ni signos.
 
 ```json
 {
@@ -300,7 +505,9 @@ Un resultado tiene esta forma:
 
 - `SIN_FILA` significa que el mensaje dice que no hay fila. Si el campo `fila` no está, el mensaje no la menciona. Un valor de `fila` desconocido se acepta, pero el aviso se guarda sin fila.
 - Los mensajes descartados por el LLM no viajan al backend.
-- Un lote tiene como máximo 1000 avisos; uno más grande responde 400.
+- Un lote tiene como máximo 1000 avisos; uno más grande, o un cuerpo sin la lista `avisos`, responde 400 `PETICION_INVALIDA` y no guarda nada.
+- El surtidor se busca por nombre o alias, y el combustible por nombre o código, sin importar mayúsculas, tildes ni signos; «Desconocido» es válido. El estado también se acepta en minúsculas.
+- La fecha debe traer la zona horaria y no puede estar más de 5 minutos en el futuro, por la diferencia entre relojes; si no, `FECHA_INVALIDA`. Si falta el surtidor, el combustible, el estado o la fecha, o no son texto, o el aviso no es un objeto, `FORMATO_INVALIDO`.
 
 La respuesta es siempre 200 con un cuerpo. `indice` es la posición del aviso en el lote, empezando en 0. Ejemplo para el lote de arriba si «El Portillo» no estuviera en el catálogo:
 
@@ -358,7 +565,7 @@ El backend consulta a ANH Abastecimiento, el servicio público de la Agencia Nac
 | `producto_id`, `producto_nombre` | Comprobar que el registro es del combustible que se pidió. El tipo del dato sale del código que se pidió: 0, Gasolina; 1, Diesel |
 | `saldo_litros` | Los litros. Si no es un número válido o es negativo, el dato es «sin saldo» |
 | `saldo_estado` | El estado de ANH: alto, medio o bajo. Se guarda como llega |
-| `updated_at` | La fecha del dato |
+| `updated_at` | Comparar con la lectura anterior y, si ANH cambió lo que dice, la fecha del dato ([RN-09.14](04_reglas/CU-09_ConsultarEstadoANH.md)) |
 
 Algunas respuestas traen los datos del combustible dentro de una lista `productos`; de ahí se toma solo el combustible pedido. Cualquier otro campo se ignora. En particular, la fecha de última venta y el indicador de venta se descartan apenas llegan, y no se lee ni se guarda la dirección ([RN-09.18](04_reglas/CU-09_ConsultarEstadoANH.md)). ANH no informa cuándo llegó combustible a una estación, y el sistema no inventa ese dato.
 
@@ -393,6 +600,8 @@ Se aplican [RN-09.4](04_reglas/CU-09_ConsultarEstadoANH.md), [RN-09.5](04_reglas
 | Redirección fuera de ANH o a HTTP | Se detiene y lo registra |
 
 El backend no publica ningún endpoint nuevo para ANH: lo que se guarda se ve en `GET /surtidores`.
+
+La consulta la hace `ConsultaAnh` (HU-14, #114) con los valores de `churoviaje.anh` en `application.yml`: el ciclo (P-29), la espera por petición, los reintentos y la pausa (P-32). La base solo puede ser HTTPS; la configuración acepta HTTP únicamente hacia la propia máquina, para el servidor falso de las pruebas. El ambiente de pruebas del servidor (perfil `pruebas`) no consulta a ANH, para no duplicar las consultas de producción.
 
 ## Respuestas de rechazo
 

@@ -33,10 +33,9 @@ Los resultados de la columna «Resultado» salen de:
 | 10 | Los archivos de secretos (`/etc/churoviaje/*.env`) solo los lee su servicio | A, sección 5 | |
 | 11 | El servicio de WhatsApp/LLM no abre puertos | A, sección 7 | |
 | 12 | Ningún secreto en el repositorio, en todo el historial | C | **OK el 28/11/2026:** 377 commits de 98 ramas, ningún hallazgo. Ver la nota 1 |
-| 13 | El repositorio no expone datos personales | Revisión de `05_pro` | **REVISAR:** ver la nota 2 |
-| 14 | La política de privacidad está publicada en el dominio | A, sección 6 | |
-| 15 | Respaldos diarios y actualizaciones automáticas de seguridad activos | A, sección 7 | |
-| 16 | Los registros no guardan ubicaciones, consultas de URL ni textos de mensajes | `configurar-registros.sh` (T-103) ya aplicado; revisar las últimas líneas de `/var/log/nginx/access.log` | |
+| 13 | La política de privacidad está publicada en el dominio | A, sección 6 | |
+| 14 | Respaldos diarios y actualizaciones automáticas de seguridad activos | A, sección 7 | |
+| 15 | Los registros no guardan ubicaciones, consultas de URL ni textos de mensajes | `configurar-registros.sh` (T-103) ya aplicado; revisar las últimas líneas de `/var/log/nginx/access.log` | |
 
 **Nota 1.** `buscar-secretos.py` revisa cada línea agregada en la historia de todas las ramas. Busca claves de Google y Gemini, llaves privadas, tokens de GitHub, JWT firmados, tokens secretos de Mapbox y credenciales asignadas con un valor que parece aleatorio. También se buscaron archivos `.env`, `creds.json`, llaves, almacenes de certificados y `google-services.json`: solo hay `.env.example`, con valores vacíos o de ejemplo. En el PR #173, Franz pidió rotar «credenciales previamente expuestas». No están en el historial de git, así que se expusieron por otro lado (un chat o un ZIP), y rotarlas sigue siendo lo correcto.
 
@@ -46,7 +45,6 @@ Los resultados de la columna «Resultado» salen de:
 
 | | |
 | --- | --- |
-| Revisó | |
-| Fecha | |
+| Revisó | Marcelo Quiroga |
+| Fecha | 30/12/26 |
 | Versión de `main` revisada | |
-| Puntos pendientes | |

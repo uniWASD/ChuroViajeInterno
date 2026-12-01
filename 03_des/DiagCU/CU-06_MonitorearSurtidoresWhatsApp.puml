@@ -1,0 +1,73 @@
+@startuml CU-06_MonitorearSurtidoresWhatsApp
+' CU-06: Monitorear Estado de Surtidores vía WhatsApp
+' Fuente: 02_req - Especificación de Casos de Uso (CU-01 a CU-09)
+' Issue: T-029 (#8); actualizado en T-045 (extracción con Baileys y análisis por lotes con LLM)
+' Revisión de coherencia (06/10/2026): servicio de WhatsApp/LLM, tipo de combustible obligatorio y fila opcional.
+
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam usecase {
+  BackgroundColor #EAF2FB
+  BorderColor #2F5D8A
+  ArrowColor #2F5D8A
+}
+skinparam rectangle {
+  BorderColor #2F5D8A
+  FontStyle bold
+}
+skinparam actor {
+  BorderColor #2F5D8A
+  BackgroundColor #FFFFFF
+}
+skinparam note {
+  BackgroundColor #FFF8E1
+  BorderColor #C9A227
+}
+skinparam ArrowColor #2F5D8A
+skinparam legend {
+  BackgroundColor #FFF8E1
+  BorderColor #C9A227
+  FontSize 12
+}
+
+title CU-06: Monitorear Estado de Surtidores vía WhatsApp
+
+actor "Proceso de monitoreo\n(automático)" as Monitor <<proceso>>
+actor "Grupos de WhatsApp\nmonitoreados" as WA <<sistema externo>>
+actor "Proveedor del LLM" as LLM <<sistema externo>>
+
+rectangle "Backend de ChuroViaje (módulo de combustible\ny servicio de WhatsApp/LLM)" {
+  usecase "CU-06\nMonitorear Estado de\nSurtidores vía WhatsApp" as CU06
+}
+
+Monitor --> CU06
+CU06 --> WA
+note on link
+  El servicio de WhatsApp/LLM (Node.js + Baileys)
+  lee los grupos con un número dedicado,
+  en modo solo lectura.
+end note
+CU06 --> LLM
+note on link
+  Recibe los mensajes pendientes por lotes
+  cada 5 minutos (solo si hay mensajes)
+  e identifica surtidor, tipo de combustible
+  ("Desconocido" si no se indica), estado
+  y, si se menciona, la fila.
+end note
+
+legend bottom
+  Disparador: llega un mensaje nuevo a un grupo monitoreado;
+  se analiza en el siguiente ciclo de 5 minutos.
+  El backend Java valida el resultado contra el catálogo de surtidores
+  y el estado queda disponible para CU-05.
+  Es una de las dos fuentes automáticas del estado de los surtidores;
+  la otra es la consulta a ANH (CU-09).
+  Decisión de arquitectura: decision_conexion_whatsapp.md
+endlegend
+
+@enduml

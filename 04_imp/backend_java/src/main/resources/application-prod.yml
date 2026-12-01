@@ -1,0 +1,14 @@
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+churoviaje:
+  cobertura:
+    ruta: ${CHUROVIAJE_GEOJSON_PATH}
+    permitir-provisional: false

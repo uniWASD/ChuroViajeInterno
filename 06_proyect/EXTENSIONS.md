@@ -13,3 +13,15 @@ cmd-= or cmd-shift-=	Preview zoom in
 cmd-- or cmd-shift-_	Preview zoom out
 cmd-0	Preview reset zoom
 esc	Toggle sidebar TOC
+
+
+PlantUML (jebbs)
+
+Instalacion
+1. Instalar la extension: Ctrl+Shift+X, buscar "PlantUML" (autor: jebbs) e instalar.
+2. Instalar Java JDK 11 o superior (ej. https://adoptium.net).
+   Verificar en PowerShell: java -version
+
+Shortcuts	Functionality
+alt-d	                        Preview del diagrama (con el .puml abierto)
+ctrl-shift-p > "PlantUML: Export Current Diagram"	Exportar/descargar el diagrama (PNG)

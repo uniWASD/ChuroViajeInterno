@@ -1,0 +1,102 @@
+@startuml CU-05_ConsultarDisponibilidadCombustible
+' CU-05: Consultar Disponibilidad de Combustible - Diagrama de comportamiento (actividad)
+' Fuente: 02_req - Especificación de Casos de Uso (CU-01 a CU-09), secciones 4 y 6
+' Issue: T-045 (actualizado en T-086)
+' Revisión de coherencia (06/10/2026): entonces sin API oficial; dato más reciente por tipo de combustible y confirmación de recarga con tipo (4a).
+
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam wrapWidth 200
+skinparam ArrowColor #2F5D8A
+skinparam activity {
+  BackgroundColor #EAF2FB
+  BorderColor #2F5D8A
+  DiamondBackgroundColor #FFFFFF
+  DiamondBorderColor #2F5D8A
+  StartColor #2F5D8A
+  EndColor #2F5D8A
+}
+skinparam swimlane {
+  BorderColor #2F5D8A
+  TitleFontStyle bold
+  TitleFontColor #1B365D
+}
+skinparam legend {
+  BackgroundColor #FFF8E1
+  BorderColor #C9A227
+  FontSize 11
+}
+
+title CU-05: Consultar Disponibilidad de Combustible\nDiagrama de actividad
+
+|Conductor|
+start
+:Abre el módulo de
+combustible;
+|Sistema ChuroViaje|
+:Obtiene la
+ubicación actual;
+:Consulta al
+backend los
+surtidores
+cercanos;
+|Backend Java|
+:Responde con el
+dato más reciente
+de cada surtidor y
+tipo de combustible
+(WhatsApp,
+Conductores o ANH);
+|Sistema ChuroViaje|
+if (¿Hay un dato\nvigente para el\nsurtidor?) then (sí)
+  :Muestra el estado
+por tipo de
+combustible, la
+fila si se conoce,
+el origen y la
+fecha del dato;
+else (no [3a])
+  #FFF8E1:[3a] Lo muestra
+como "sin
+información
+reciente";
+endif
+|Conductor|
+:Revisa el listado
+o el mapa;
+if (¿Se detiene unos minutos\njunto a un surtidor y\nresponde "Sí" a "¿Acabas de\nrecargar combustible?"?) then (sí [*a])
+  |Sistema ChuroViaje|
+  #FFF8E1:[*a] Pregunta el
+tipo de combustible
+(Gasolina, Diesel,
+Gasolina Premium o
+Diesel ULS);
+  |Conductor|
+  #FFF8E1:[*a] Elige el tipo
+de combustible;
+  |Backend Java|
+  #FFF8E1:[*a] Comprueba que
+está junto al
+surtidor y que no
+repite una
+confirmación
+reciente;
+  #FFF8E1:[*a] Marca ese
+combustible como
+disponible en el
+surtidor, con
+origen
+"Conductores";
+else (no)
+endif
+|Conductor|
+stop
+
+legend bottom
+  Azul: escenario principal de éxito (sección 4).
+  Amarillo y flechas de retorno etiquetadas: extensiones y flujos alternativos
+  (sección 6), con su referencia entre corchetes.
+endlegend
+
+@enduml

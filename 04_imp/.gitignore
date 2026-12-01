@@ -1,0 +1,26 @@
+
+
+# Variables de entorno y secretos locales
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Compilacion e IDE
+**/target/
+**/build/
+**/.gradle/
+.idea/
+*.iml
+.classpath
+.project
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# T-120/D-33: grafo OSM generado localmente (no subir a Git)
+datos/red_vial_*.json

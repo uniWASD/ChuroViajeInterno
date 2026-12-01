@@ -1,0 +1,59 @@
+@startuml CU-05_ConsultarDisponibilidadCombustible
+' CU-05: Consultar Disponibilidad de Combustible
+' Fuente: 02_req - Especificación de Casos de Uso (CU-01 a CU-09)
+' Issue: T-029 (#8)
+' Revisión de coherencia (06/10/2026): entonces sin API externa; fuentes WhatsApp y Conductores, siempre por tipo de combustible (catálogo de tipos).
+' Revisión T-116 (23/10/2026): tercera fuente, ANH (CU-09).
+
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam usecase {
+  BackgroundColor #EAF2FB
+  BorderColor #2F5D8A
+  ArrowColor #2F5D8A
+}
+skinparam rectangle {
+  BorderColor #2F5D8A
+  FontStyle bold
+}
+skinparam actor {
+  BorderColor #2F5D8A
+  BackgroundColor #FFFFFF
+}
+skinparam note {
+  BackgroundColor #FFF8E1
+  BorderColor #C9A227
+}
+skinparam ArrowColor #2F5D8A
+skinparam legend {
+  BackgroundColor #FFF8E1
+  BorderColor #C9A227
+  FontSize 12
+}
+
+title CU-05: Consultar Disponibilidad de Combustible
+
+actor "Conductor" as Conductor
+actor "Backend Java" as Backend <<sistema>>
+
+rectangle "Aplicación Móvil ChuroViaje (módulo de combustible)" {
+  usecase "CU-05\nConsultar Disponibilidad\nde Combustible" as CU05
+}
+
+Conductor --> CU05
+CU05 --> Backend
+
+legend bottom
+  El backend entrega el dato más reciente de cada surtidor,
+  por tipo de combustible: monitoreo de WhatsApp (CU-06),
+  consulta a ANH (CU-09) o confirmación de conductores (HU-12),
+  indicando el origen.
+  Tipos: Gasolina, Diesel, Gasolina Premium y Diesel ULS
+  ("Desconocido" si un mensaje no lo indica).
+endlegend
+
+@enduml

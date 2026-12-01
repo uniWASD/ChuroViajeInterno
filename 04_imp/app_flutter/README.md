@@ -154,6 +154,15 @@ flutter run --dart-define=MAPBOX_ACCESS_TOKEN=pk.xxxxx --dart-define=API_URL_DEV
 * El logo y la atribución de Mapbox y OpenStreetMap quedan visibles (RNF-19).
 * Las imágenes de los marcadores (surtidores, eventos y el pin) se registran una sola vez por dibujo en el estilo del mapa (`churo-…`), y cada marcador solo la nombra. Si registrarla falla, el marcador lleva su propia imagen, como antes. Si el estilo se vuelve a cargar, los marcadores se dibujan de nuevo y las registran otra vez.
 
+### Uso gratuito de Mapbox
+
+Mapbox cobra el SDK para móviles por usuario activo al mes: cuenta como activo cualquier teléfono o emulador que abra un mapa en el mes. Lo que se revisó el 10/11/2026 en la [página de precios](https://www.mapbox.com/pricing) y en la [guía de registro](https://docs.mapbox.com/accounts/guides/signup/):
+
+* Con una tarjeta registrada en la cuenta, los primeros 25 000 usuarios activos al mes son gratis. Para el proyecto alcanza de sobra.
+* Sin tarjeta, la cuenta queda en modo de prueba y el SDK para móviles se corta a los 100 usuarios activos al mes. Para las pruebas del equipo y la demo también alcanza.
+* Cada emulador cuenta como un usuario, y desinstalar y volver a instalar la app cuenta como uno nuevo. Conviene no reinstalar sin necesidad.
+* El token público (`pk.`) es el que va en la app. Si la cuenta tiene tarjeta, conviene configurar en la cuenta un aviso por correo cuando el uso se acerque al límite gratuito.
+
 ## Cómo llegar
 
 Desde #191 (D-49) la ruta se elige en el mismo Mapa principal, como en Google Maps (CU-03). Ya no hay una vista Cómo llegar aparte.
@@ -279,4 +288,4 @@ Las pruebas están en `test/surtidores_test.dart` (CP-108 a CP-110).
 - La respuesta va a `POST /surtidores/{id}/confirmaciones` con la ubicación donde se detectó la parada, aunque el conductor ya haya arrancado, y la app muestra el resultado. Después de confirmar, o si el backend responde que es repetida, no vuelve a preguntar por ese surtidor en 60 minutos (RN-05.14, P-14). El silencio vive en memoria: si se cierra la app, el backend sigue rechazando la repetida.
 - Una pregunta que nadie responde se cierra sola a los 15 minutos, sin enviar nada.
 
-Las pruebas están en `test/recarga_test.dart` (CP-130 a CP-132), con ubicaciones y un reloj simulados.
+La navegación activa, los eventos y los surtidores se incorporarán en etapas posteriores.

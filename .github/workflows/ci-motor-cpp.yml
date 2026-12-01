@@ -18,7 +18,7 @@ jobs:
 
     steps:
       - name: Checkout del código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # nlohmann/json y GoogleTest se descargan con FetchContent (CMakeLists.txt).
       # La red real de Tarija no está en el repositorio (D-33): sus pruebas se saltan.

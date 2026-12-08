@@ -38,7 +38,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   provider: ^6.1.5+1
   http: ^1.6.0
-  mapbox_maps_flutter: ^3.34.1
+  mapbox_maps_flutter: ^3.36.0
   geolocator: ^13.0.4
   google_sign_in: ^7.2.0
   flutter_secure_storage: ^11.2.0

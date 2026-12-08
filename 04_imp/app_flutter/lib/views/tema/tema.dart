@@ -33,9 +33,22 @@ abstract final class ColoresChuro {
   /// El rojo suave de «Notificar», «falso» y el botón de cerrar.
   static const Color rojoSuave = Color(0xFFFF8188);
   static const Color rojo = Color(0xFFD3202F);
+
+  /// T-129: el guindo del logo, para «Bienvenido,» y el botón de Google de Inicio de sesión.
+  static const Color guindo = Color(0xFF8D222E);
+
+  /// T-129: el dorado del auto del logo, para el nombre «ChuroViaje».
+  static const Color dorado = Color(0xFFB79152);
+
+  /// T-129: el negro de «Iniciemos».
+  static const Color negroTitulo = Color(0xFF151515);
 }
 
 const String fuenteChuro = 'Open Sans';
+
+/// T-129: la letra del nombre «ChuroViaje» en Inicio de sesión. Chewy, licencia Apache 2.0
+/// (assets/fonts/Chewy-LICENSE.txt).
+const String fuenteMarca = 'Chewy';
 
 ThemeData temaChuroViaje() {
   final esquema = ColorScheme.fromSeed(
